@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-vorschau
+*.keystore
+*.jks
+*.pem
+betreiber-schluessel*
+.env*
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/app/src/main/assets/public
