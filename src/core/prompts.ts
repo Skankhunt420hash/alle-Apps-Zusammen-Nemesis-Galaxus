@@ -18,6 +18,7 @@ export const BAUREGELN = `BAUREGELN:
 - Vollständig und bedienbar: jeder Knopf tut etwas, keine Platzhalter, kein TODO, keine leeren Bildschirme. Startinhalte sind sinnvoll und als Beispiel erkennbar.
 - Handy zuerst (360 px breit ohne seitliches Scrollen), auch am Desktop gut. Tippflächen ab 44 px, Text ab 16 px, starker Kontrast, <meta name="viewport">.
 - Daten in localStorage unter einem eigenen Schlüssel, Lesen in try/catch mit Standardwerten. Löschen nur nach Rückfrage in der Seite, kein alert/confirm/prompt.
+- Kein <form> und kein submit: Absenden immer über einen Knopf mit click und zusätzlich die Enter-Taste.
 - Benutzereingaben nur mit textContent ausgeben, nie als HTML. Alle Eingaben prüfen, leere Fälle erklären.
 - Sauberes modernes JavaScript ohne Bibliotheken. Funktionen klein halten, Ereignisse mit addEventListener.
 - Aussehen wie ein fertiges Produkt eines guten Studios: ein starkes Bild, klare Hierarchie, eigene Farbwelt, kleine Animationen (aus bei prefers-reduced-motion). Keine Emoji als Symbole, keine lila Verläufe.

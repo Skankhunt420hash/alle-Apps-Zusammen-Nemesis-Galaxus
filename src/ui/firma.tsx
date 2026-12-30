@@ -15,7 +15,7 @@ const lager = new Map<string, Record<string, string>>();
 export function Rahmen({ h, id, titel }: { h: string; id: string; titel: string }) {
   const r = useRef<HTMLIFrameElement>(null); const doc = useMemo(() => verpacke(h, lager.get(id)), [h, id]);
   useEffect(() => { const f = (e: MessageEvent) => { if (e.source === r.current?.contentWindow && e.data?.nemesis === 'speicher' && JSON.stringify(e.data.d).length < 2e6) lager.set(id, e.data.d); }; addEventListener('message', f); return () => removeEventListener('message', f); }, [id]);
-  return <iframe ref={r} key={doc.length} sandbox="allow-scripts" srcDoc={doc} title={titel} />;
+  return <iframe ref={r} key={doc.length} sandbox="allow-scripts allow-forms" srcDoc={doc} title={titel} />;
 }
 export function Firmen() {
   const d = useDaten(); return <Seite titel="Firmen">{!d.firmen.length && <div className="kasten"><p>Noch keine Firma. Der Probelauf zeigt dir in etwa einer Minute, wie aus einem Satz eine wird.</p><button className="btn sig" onClick={probeflug}>Probelauf ansehen</button></div>}
