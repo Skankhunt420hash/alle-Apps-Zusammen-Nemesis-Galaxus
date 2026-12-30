@@ -1,4 +1,4 @@
-package ch.nemesis.meister;
+package ch.nemesis.empire;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

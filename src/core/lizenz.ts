@@ -1,11 +1,11 @@
 // Freischaltcodes ohne Server: Der Betreiber unterschreibt den Code auf seinem Gerät
 // (ECDSA P-256), die App prüft ihn offline mit dem öffentlichen Schlüssel.
 import { OEFFENTLICH } from '../config';
-import { heute } from './basis';
+import { heute } from './typen';
 
 export type Lizenz = { n: string; b: string; k?: string };
-export const GRATIS = 3;
-const PRE = 'NM1';
+export const GRATIS = 2;
+const PRE = 'NE1';
 const zu = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const von = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const ALG = { name: 'ECDSA', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', hash: 'SHA-256' };

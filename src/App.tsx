@@ -1,26 +1,16 @@
 import { useEffect } from 'react';
-import { FileText, House, Menu, Plus, ReceiptText } from 'lucide-react';
-import { aendere, allesLoeschen, useDaten, useDauerhaft } from './speicher';
-import { GEWERKE } from './core/katalog';
-import { Heute } from './ui/heute';
-import { OffertenListe, OfferteSeite, starteOfferte } from './ui/offerte';
-import { RechnungenListe, RechnungSeite } from './ui/rechnung';
-import { KundenSeite } from './ui/kunden';
-import { Werbung } from './ui/werbung';
-import { Betreiber, BetriebSeite, Einrichten, Katalog, KiSeite, Mehr, Pro, Rechner, Sicherung, Zahlen } from './ui/mehr';
-import { frage, gehe, Meldungen, useOrt } from './ui/teile';
-
+import { Building2, Dna, Menu, Orbit } from 'lucide-react';
+import { useLage } from './laufzeit';
+import { useDauerhaft, VORSCHAU } from './speicher';
+import { FirmaSeite, Firmen } from './ui/firma';
+import { Galaxie } from './ui/galaxie';
+import { AgentSeite, Chat, Labor } from './ui/labor';
+import { Betreiber, Boerse, Gehirn, KiSeite, Mehr, Pro, Sicherung } from './ui/mehr';
+import { gehe, Meldungen, useOrt } from './ui/teile';
+const TABS = [['galaxie', 'Galaxie', Orbit], ['firmen', 'Firmen', Building2], ['labor', 'Labor', Dna], ['mehr', 'Mehr', Menu]] as const;
+const HEIM: Record<string, string> = { firma: 'firmen', agent: 'labor', chat: 'labor', ki: 'mehr', gehirn: 'mehr', boerse: 'mehr', pro: 'mehr', sicherung: 'mehr', betreiber: 'mehr' };
 export function App() {
-  const d = useDaten(), da = useDauerhaft(), { seite, id } = useOrt();
-  useEffect(() => { document.querySelector('main')?.scrollTo(0, 0); }, [seite, id]);
-  if (!d.eingerichtet) return <div className="app"><Einrichten /><Meldungen /></div>;
-  const S: Record<string, () => React.ReactNode> = { heute: () => <Heute />, offerten: () => <OffertenListe />, offerte: () => <OfferteSeite id={id} key={id} />, rechnungen: () => <RechnungenListe />, rechnung: () => <RechnungSeite id={id} key={id} />, kunden: () => <KundenSeite />, werbung: () => <Werbung id={id} key={id} />, mehr: () => <Mehr />, katalog: () => <Katalog />, zahlen: () => <Zahlen />, rechner: () => <Rechner />, betrieb: () => <BetriebSeite />, ki: () => <KiSeite />, sicherung: () => <Sicherung />, pro: () => <Pro />, betreiber: () => <Betreiber /> };
-  const tab = seite.startsWith('offert') ? 'offerten' : seite.startsWith('rechnung') ? 'rechnungen' : seite === 'heute' ? 'heute' : 'mehr';
-  const N = ({ s, t, I }: { s: string; t: string; I: typeof House }) => <button aria-current={tab === s ? 'page' : undefined} onClick={() => gehe(s)}><I size={23} />{t}</button>;
-  return <div className="app">
-    {!da && <div className="band">Dieses Gerät speichert nichts. Privatmodus ausschalten.</div>}
-    {d.demo && <div className="band">Beispielbetrieb<button onClick={async () => { if (await frage('Beispiel löschen und deinen eigenen Betrieb einrichten?', 'Los')) { await allesLoeschen(); aendere(x => ({ ...x, betrieb: { ...x.betrieb, gewerk: Object.keys(GEWERKE)[0] } })); gehe('heute', true); } }}>Eigenen Betrieb einrichten</button></div>}
-    {(S[seite] ?? S.heute)()}
-    <nav aria-label="Hauptmenü"><N s="heute" t="Heute" I={House} /><N s="offerten" t="Offerten" I={FileText} /><button className="plus" aria-label="Neue Offerte" onClick={() => starteOfferte()}><Plus size={30} /></button><N s="rechnungen" t="Rechnungen" I={ReceiptText} /><N s="mehr" t="Mehr" I={Menu} /></nav><Meldungen />
-  </div>;
+  const { seite, id } = useOrt(), l = useLage(), ok = useDauerhaft(); useEffect(() => { document.querySelector('.seite')?.scrollTo(0, 0); }, [seite, id]); const tab = HEIM[seite] ?? seite, vorn = !TABS.some(t => t[0] === tab && t[0] !== 'galaxie');
+  return <div className="app"><Galaxie vorn={vorn} />{seite === 'firmen' && <Firmen />}{seite === 'firma' && <FirmaSeite id={id} key={id} />}{seite === 'labor' && <Labor />}{seite === 'agent' && <AgentSeite id={id} key={id} />}{seite === 'chat' && <Chat id={id} key={id} />}{seite === 'mehr' && <Mehr />}{seite === 'ki' && <KiSeite />}{seite === 'gehirn' && <Gehirn />}{seite === 'boerse' && <Boerse />}{seite === 'pro' && <Pro />}{seite === 'sicherung' && <Sicherung />}{seite === 'betreiber' && <Betreiber />}
+    {!ok && !VORSCHAU && <p className="warn" role="alert">Dieser Browser speichert nichts dauerhaft. Mach unter Mehr eine Sicherung.</p>}<nav aria-label="Hauptmenü">{TABS.map(([k, n, I]) => <button key={k} aria-current={(vorn ? 'galaxie' : tab) === k ? 'page' : undefined} onClick={() => gehe(k)}><I size={23} />{n}{k === 'galaxie' && l.firma && <i className="puls" />}</button>)}</nav><Meldungen /></div>;
 }

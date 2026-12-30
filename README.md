@@ -1,55 +1,58 @@
-# Nemesis Meister
+# NEMESIS EMPIRE
 
-Büro-App für Schweizer Handwerksbetriebe: vom Foto zur bezahlten Rechnung.
-Läuft als Web-App und als Android-App, ohne Konto, ohne eigenen Server und ohne Netz.
+Eine 3D-Galaxie, in der KI-Agenten Firmen gründen. Jede Firma ist ein Planet.
 
-**Ablauf:** Arbeit tippen, sprechen oder fotografieren → Offerte → Gewinn prüfen → Unterschrift → QR-Rechnung → Erinnerung → Vorher-Nachher-Bild als Werbung.
+Ein Satz rein, dann arbeitet das Team:
+
+1. **Rick C-63** erfindet drei Ideen.
+2. **Kassandra** spielt zwei Zeitlinien durch, **Tribun** lässt den Rat streiten.
+3. **Diane C-1** entscheidet und plant.
+4. **Forge** baut eine echte, laufende Web-App. In der Arena tritt **Volt** dagegen an.
+5. **Hunter** startet die App im Sandkasten, drückt die Knöpfe und repariert Fehler.
+6. **Nova** macht Website, Posts, Videoskript, Markengesicht und Verkaufsblatt.
+7. **Omni** merkt sich, was funktioniert hat, und schmiedet geprüfte Code-Bausteine.
+
+Am Ende steht ein ZIP mit App, Website und Launch-Kit. Agenten lassen sich züchten, klonen, unterrichten, exportieren und laden.
 
 ## Was aus welchem Projekt stammt
 
-| Projekt | Teil in dieser App |
+| Projekt | Teil |
 |---|---|
-| Offert-Pilot | Kalkulation und Positionen (übernommen und angepasst) |
-| Know-Future | Prüfung, ob sich ein Auftrag lohnt |
-| Employee AI | Büro-Team, das Schritte vorbereitet; der Mensch gibt frei |
-| CloneForge | Wechsel zwischen günstigen KI-Modellen mit Preisdeckel |
-| Finanzen AI | Einnahmen, offene Beträge, CSV |
-| Influencer / Videos AI | Vorher-Nachher-Bild mit fertigem Text |
+| Holy Ki World | DNA, Genesis-Labor, Züchten, Klonen |
+| OmniBrain, BrainMemoryng | Rollen, Arena, Gedächtnis |
+| CloneForge | App-Fabrik, Mixer, Launch-Kit, Modell-Rotator |
+| Rick C-63 | Erfinder und Chat |
+| Nemesis Employee | Team mit CEO, Autopilot |
+| Studio AI | Rat mit mehreren Stimmen |
+| Know Future | Zeitlinien A und B |
+| Krypto-Bot | Vier Strategien in der Börse, nur Rückblick mit Spielgeld |
+| Influencer, Videos | Markengesicht und Videoskript |
 
-Bis auf die Kalkulation sind es neu geschriebene Umsetzungen der Idee, kein kopierter Code.
+## Starten
 
-## Befehle
+    npm ci
+    npm run dev        # im Browser
+    npm test           # Logik
+    npm run build && npm run e2e   # ganzer Ablauf im Browser
+    npm run android    # Web-Teil ins Android-Projekt kopieren
 
-Braucht Node 24 oder neuer (für die Android-Schritte).
+Jeder Push baut auf GitHub eine Test-APK (Actions, Artefakt `nemesis-empire-apk`).
 
-```bash
-npm ci
-npm run dev          # Entwicklung
-npm test             # Rechnen, QR-Inhalt, Lizenz, Texterkennung
-npm run build        # Web-App nach dist/
-npm run e2e          # ganzer Ablauf im Browser (nach build; braucht Playwright und Chromium)
-npm run android      # Web-App ins Android-Projekt übernehmen
-```
+## KI und Kosten
 
-GitHub Actions baut bei jedem Push eine Test-APK (Actions → Lauf → Artifacts).
+Es gibt keinen eigenen Server. Die App spricht direkt mit OpenRouter, Groq oder Gemini, mit dem Schlüssel des Nutzers. Günstige bezahlte Modelle kommen zuerst, Gratis-Modelle sind die Reserve. Ein Tageslimit in Dollar bremst; der letzte laufende Aufruf kann es leicht überschreiten. Der Probelauf braucht keine KI.
 
-## Vor dem Verkauf eintragen
+## Verkaufen
 
-Als Repository-Variablen (Settings → Secrets and variables → Actions → Variables) oder in `.env`:
-
-- `VITE_KONTAKT_WHATSAPP`: Nummer für Bestellungen, z. B. `41790000000`
-- `VITE_ZAHLLINK`: Zahlungslink
-
-Preise stehen in `src/config.ts`.
-
-## Freischaltcodes
-
-Drei Dokumente sind gratis, danach braucht es einen signierten Code. Betreiberseite: Mehr → siebenmal auf die Versionszeile tippen, dann den privaten Schlüssel einfügen. **Der private Schlüssel gehört nie ins Repository.** Geht er verloren, muss ein neues Schlüsselpaar in `src/config.ts`; alte Codes gelten dann nicht mehr.
+- Gratis sind zwei Firmen. Pro schaltet ein signierter Code frei, der auch offline geprüft wird.
+- Codes erstellt der Betreiber: Mehr, siebenmal auf die Versionszeile tippen. Der private Schlüssel gehört nie in dieses Repository.
+- «KI inklusive»: In einen Code passt ein OpenRouter-Schlüssel mit Limit. Wer den Code hat, kann ihn auslesen, also immer ein Limit setzen.
+- `VITE_KONTAKT_WHATSAPP` und `VITE_ZAHLLINK` als Repository-Variablen setzen, dann erscheinen die Kaufknöpfe.
 
 ## Grenzen
 
-- Daten liegen nur auf dem Gerät. Regelmässig unter Mehr → Sicherung exportieren. Browser können Daten löschen, besonders Safari ohne Installation auf dem Startbildschirm.
-- Die Gratisgrenze wird auf dem Gerät geprüft und lässt sich technisch umgehen.
-- Katalogpreise sind Startwerte, keine Marktpreise. Der Betrieb trägt seine eigenen ein.
-- KI ist freiwillig und braucht einen OpenRouter-Schlüssel. Ohne sie arbeitet die eingebaute Texterkennung.
-- Keine Buchhaltung und keine Steuerberatung.
+- Die Prüfung läuft im Gerät. Wer den Code umbaut, kann sie umgehen.
+- Der Prüfstand findet Abstürze und tote Knöpfe, aber keine inhaltlichen Fehler. Vor einem Verkauf selbst testen.
+- Gebaut werden Apps in einer HTML-Datei ohne eigenen Server.
+- Zeitlinien und Rat sind gespielte Einschätzungen, keine Vorhersagen.
+- Die Börse handelt nie echt.

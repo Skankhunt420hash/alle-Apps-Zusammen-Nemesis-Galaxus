@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Nemesis Meister</string>
-    <string name="title_activity_main">Nemesis Meister</string>
-    <string name="package_name">ch.nemesis.meister</string>
-    <string name="custom_url_scheme">ch.nemesis.meister</string>
+    <string name="app_name">NEMESIS EMPIRE</string>
+    <string name="title_activity_main">NEMESIS EMPIRE</string>
+    <string name="package_name">ch.nemesis.empire</string>
+    <string name="custom_url_scheme">ch.nemesis.empire</string>
 </resources>

@@ -1,63 +1,31 @@
 // Alles liegt auf dem Gerät (IndexedDB). Kein Konto, kein Server.
-import { createStore, get, set, del, entries, clear } from 'idb-keyval';
+import { createStore, get, set } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import { LEER, neueId, type Daten } from './core/typen';
+import { STAMM } from './core/dna';
 import { pruefe, type Lizenz } from './core/lizenz';
+import { heute, leereSchritte, type Daten, type Firma } from './core/typen';
 
-const db = createStore('nemesis-meister', 'daten');
-const fotoDb = createStore('nemesis-meister-fotos', 'fotos');
-let daten: Daten = LEER, lizenz: Lizenz | null = null, dauerhaft = true;
-const fotoRam = new Map<string, string>();
-const hoerer = new Set<() => void>();
-const melde = () => hoerer.forEach(f => f());
-const abo = (f: () => void) => { hoerer.add(f); return () => hoerer.delete(f); };
+export const VORSCHAU = import.meta.env.MODE === 'vorschau';
+export const LEER = (): Daten => ({ v: 1, start: false, agenten: STAMM(), firmen: [], erinnerungen: [], skills: [], ki: { openrouter: '', groq: '', gemini: '', limit: 1, nurGratis: false }, ausgabe: { tag: '', usd: 0, gesamt: 0 }, siege: {}, verbraucht: 0, lizenz: '', chats: {} });
+const db = (() => { try { return createStore('nemesis-empire', 'daten'); } catch { return null; } })();
+let daten = LEER(), lizenz: Lizenz | null = null, dauerhaft = true, uhr = 0;
+const hoerer = new Set<() => void>(); const melde = () => hoerer.forEach(f => f()); const abo = (f: () => void) => { hoerer.add(f); return () => { hoerer.delete(f); }; };
+const schreibe = async () => { clearTimeout(uhr); uhr = 0; try { if (!db) throw 0; await set('daten', daten, db); if (!dauerhaft) { dauerhaft = true; melde(); } } catch { if (dauerhaft) { dauerhaft = false; melde(); } } };
+addEventListener('pagehide', () => { if (uhr) void schreibe(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && uhr) void schreibe(); });
 
-const ergaenze = (r: any): Daten => ({ ...LEER, ...r, betrieb: { ...LEER.betrieb, ...r?.betrieb }, ki: { ...LEER.ki, ...r?.ki } });
-let kette = Promise.resolve();
-const schreibe = () => { const d = daten; kette = kette.then(() => set('daten', d, db)).then(() => { dauerhaft = true; }, () => { if (dauerhaft) { dauerhaft = false; melde(); } }); return kette; };
-
-export async function lade() {
-  try { const r = await get('daten', db); if (r) daten = ergaenze(r); navigator.storage?.persist?.().catch(() => {}); } catch { dauerhaft = false; }
-  lizenz = daten.lizenz ? await pruefe(daten.lizenz) : null; melde();
-}
-export function aendere(f: (d: Daten) => Daten) { daten = f(daten); melde(); void schreibe(); }
+/** Läuft beim Start noch etwas laut Speicher, wurde die App mitten in der Mission beendet. */
+const wach = (f: Firma): Firma => ({ ...f, schritte: Object.fromEntries(Object.entries({ ...leereSchritte(), ...f.schritte }).map(([k, s]) => [k, s.stand === 'laeuft' ? { ...s, stand: 'wartet' } : s])) as Firma['schritte'] });
+const ergaenze = (r: any): Daten => { const l = LEER(); return { ...l, ...r, ki: { ...l.ki, ...r?.ki }, ausgabe: { ...l.ausgabe, ...r?.ausgabe }, agenten: r?.agenten?.length ? r.agenten : l.agenten, firmen: (r?.firmen ?? []).map(wach) }; };
+export async function lade() { try { const r = db && await get('daten', db); if (r) daten = ergaenze(r); navigator.storage?.persist?.().catch(() => {}); } catch { dauerhaft = false; } lizenz = daten.lizenz ? await pruefe(daten.lizenz) : null; melde(); }
+export function aendere(f: (d: Daten) => Daten) { daten = f(daten); melde(); if (!uhr) uhr = window.setTimeout(schreibe, 250); }
+export const aendereFirma = (id: string, f: (x: Firma) => Firma) => aendere(d => ({ ...d, firmen: d.firmen.map(x => x.id === id ? f(x) : x) }));
 export const jetzt = () => daten;
 export const useDaten = () => useSyncExternalStore(abo, () => daten);
 export const useLizenz = () => useSyncExternalStore(abo, () => lizenz);
 export const useDauerhaft = () => useSyncExternalStore(abo, () => dauerhaft);
-export async function setzeLizenz(code: string): Promise<Lizenz | null> {
-  const l = await pruefe(code); if (!l) return null; lizenz = l;
-  aendere(d => ({ ...d, lizenz: code.replace(/\s/g, ''), ki: l.k ? { ...d.ki, an: true, schluessel: l.k } : d.ki })); return l;
-}
-
-export async function fotoSpeichern(url: string) { const id = neueId(); fotoRam.set(id, url); try { await set(id, url, fotoDb); } catch { dauerhaft = false; melde(); } return id; }
-export async function foto(id: string) { const r = fotoRam.get(id) ?? await get<string>(id, fotoDb).catch(() => undefined); if (r) fotoRam.set(id, r); return r; }
-export async function fotoWeg(id: string) { fotoRam.delete(id); await del(id, fotoDb).catch(() => {}); }
-
-export async function sicherung(): Promise<Blob> {
-  const fotos = Object.fromEntries(await entries(fotoDb).catch(() => [...fotoRam]));
-  // Der KI-Schlüssel bleibt draussen, weil Sicherungen oft per Mail verschickt werden.
-  return new Blob([JSON.stringify({ app: 'nemesis-meister', daten: { ...daten, ki: { ...daten.ki, schluessel: '' }, lizenz: '' }, fotos })], { type: 'application/json' });
-}
-export async function wiederherstellen(text: string) {
-  const r = JSON.parse(text);
-  const d = r?.daten;
-  if (r?.app !== 'nemesis-meister' || !d || ![d.kunden, d.offerten, d.rechnungen, d.leistungen].every(Array.isArray)) throw new Error('Das ist keine Sicherung von Nemesis Meister.');
-  for (const [k, v] of Object.entries(r.fotos ?? {})) if (typeof v === 'string' && v.startsWith('data:image/')) { fotoRam.set(k, v); await set(k, v, fotoDb).catch(() => {}); }
-  // Gratis-Zähler, Lizenz und Schlüssel dieses Geräts bleiben bestehen.
-  aendere(alt => ({ ...ergaenze(d), lizenz: alt.lizenz, ki: alt.ki, verbraucht: Math.max(alt.verbraucht, Number(d.verbraucht) || 0) }));
-}
-export async function allesLoeschen(behalteLizenz = true) {
-  await clear(fotoDb).catch(() => {}); fotoRam.clear();
-  aendere(d => ({ ...LEER, lizenz: behalteLizenz ? d.lizenz : '', verbraucht: d.demo ? 0 : d.verbraucht, ki: d.ki }));
-}
-/** Verkleinert Kamerafotos auf max. 1280 px, damit Speicher und KI-Kosten klein bleiben. */
-export async function verkleinern(datei: Blob, max = 1280, art = 'image/jpeg'): Promise<string> {
-  const u = URL.createObjectURL(datei);
-  try {
-    const i = new Image(); i.src = u; await i.decode();
-    const f = Math.min(1, max / Math.max(i.width, i.height)); const c = document.createElement('canvas');
-    c.width = Math.round(i.width * f); c.height = Math.round(i.height * f); c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height);
-    return c.toDataURL(art, 0.82);
-  } catch { throw new Error('Dieses Bild kann nicht gelesen werden. Bitte JPG oder PNG nehmen.'); } finally { URL.revokeObjectURL(u); }
-}
+export const istPro = () => VORSCHAU || !!lizenz && lizenz.b >= heute();
+export async function setzeLizenz(code: string) { const l = await pruefe(code); if (!l) return null; lizenz = l; aendere(d => ({ ...d, lizenz: code.replace(/\s/g, ''), ki: l.k ? { ...d.ki, openrouter: l.k } : d.ki })); return l; }
+/** Schlüssel und Lizenz bleiben draussen, weil Sicherungen oft per Mail verschickt werden. */
+export const sicherung = () => JSON.stringify({ app: 'nemesis-empire', daten: { ...daten, ki: { ...daten.ki, openrouter: '', groq: '', gemini: '' }, lizenz: '' } });
+export function wiederherstellen(t: string) { let r: any; try { r = JSON.parse(t); } catch { /* unten */ } const d = r?.daten; if (r?.app !== 'nemesis-empire' || !Array.isArray(d?.firmen) || !Array.isArray(d?.agenten)) throw new Error('Das ist keine Sicherung von NEMESIS EMPIRE.'); aendere(a => ({ ...ergaenze(d), ki: a.ki, lizenz: a.lizenz, ausgabe: a.ausgabe, verbraucht: Math.max(a.verbraucht, Number(d.verbraucht) || 0), start: true })); }
+export function allesLoeschen() { aendere(d => ({ ...LEER(), lizenz: d.lizenz, ki: d.ki, ausgabe: d.ausgabe, verbraucht: d.verbraucht, start: true })); }

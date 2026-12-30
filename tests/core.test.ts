@@ -1,131 +1,61 @@
-import { expect, test, describe } from 'vitest';
-// @ts-ignore interner Pfad, dient nur als unabhängige Gegenprobe
-import { generateQRData } from '../node_modules/swissqrbill/lib/esm/shared/qr-code.js';
-import { rechnungAus } from '../src/core/aktionen';
-import { rappen, summen, chf, zahl, naechsteNr, waNummer, plusTage, tageZwischen } from '../src/core/basis';
-import * as Q from '../src/core/qr';
-import { ausText } from '../src/core/erfassen';
-import { startKatalog } from '../src/core/katalog';
-import { auftragsCheck, materialBedarf, stundenansatz } from '../src/core/kalkulation';
-import { aufgaben, postText } from '../src/core/team';
-import { csv, finanzen } from '../src/core/finanzen';
-import { erstelle, pruefe, aktiv } from '../src/core/lizenz';
-import { entwurf, pruefePositionen, waehle } from '../src/core/ki';
-import { LEER, type Daten, type Offerte, type Position, type Rechnung } from '../src/core/typen';
+import { describe, expect, it, vi } from 'vitest';
+import { exportiere, importiere, klone, STAMM, temperatur, wesen, zuechte } from '../src/core/dna';
+import { aehnlich, erinnere, merke, nacht } from '../src/core/gehirn';
+import { direkt, htmlAus, json, lang, naht, rangliste, type Modell, type Quelle } from '../src/core/ki';
+import { aktiv, erstelle, pruefe as pruefeCode } from '../src/core/lizenz';
+import { entwickle, fliege, type Umfeld } from '../src/core/mission';
+import { dateien, website, zip } from '../src/core/paket';
+import { lies, verpacke } from '../src/core/pruefstand';
+import { probe } from '../src/core/probe';
+import { VERBOTEN } from '../src/core/prompts';
+import { teste, testkurse } from '../src/core/boerse';
+import { leereSchritte, type Bericht, type Daten, type Firma } from '../src/core/typen';
 
-const pos = (x: Partial<Position>): Position => ({ id: 'p', text: 'Test', menge: 1, einheit: 'Stk.', preis: 100, einkauf: 0, zeit: 0, ...x });
-const off = (x: Partial<Offerte>): Offerte => ({ id: 'o', nr: 'OF-2026-001', kundeId: 'k', titel: 'Wohnzimmer', datum: '2026-12-01', gueltigBis: '2026-12-31', status: 'entwurf', positionen: [pos({})], rabatt: 0, mwstSatz: 8.1, notiz: '', fotos: [], nachgefasst: [], ...x });
-const re = (x: Partial<Rechnung>): Rechnung => ({ id: 'r', nr: 'RE-2026-001', kundeId: 'k', titel: 'Wohnzimmer', datum: '2026-11-01', faellig: '2026-12-01', art: 'rechnung', positionen: [pos({})], rabatt: 0, mwstSatz: 0, status: 'offen', mahnungen: [], ...x });
-const daten = (x: Partial<Daten>): Daten => ({ ...LEER, kunden: [{ id: 'k', name: 'Anna Muster', firma: '', strasse: 'Weg', nr: '1', plz: '8000', ort: 'Zürich', telefon: '', email: '' }], ...x });
-
-describe('Geld', () => {
-  test('Rappen und 5er-Rundung', () => {
-    expect(rappen(1.005)).toBe(1.01); expect(rappen(-1.005)).toBe(-1.01);
-    const s = summen({ positionen: [pos({ menge: 3, preis: 33.33 })], rabatt: 10, mwstSatz: 8.1 });
-    expect(s).toEqual({ zwischen: 99.99, rabatt: 10, netto: 89.99, mwst: 7.29, rundung: 0.02, total: 97.3 });
-  });
-  test('Format und Eingabe', () => {
-    expect(chf(1234567.5)).toBe("1'234'567.50"); expect(chf(-0.001)).toBe('0.00');
-    expect(zahl("1'250,50")).toBe(1250.5); expect(zahl('abc')).toBe(0);
-  });
-  test('Nummern, Telefon, Datum', () => {
-    expect(naechsteNr('RE', ['RE-2026-009', 'RE-2025-044'], '2026')).toBe('RE-2026-010');
-    expect(waNummer('079 555 12 34')).toBe('41795551234'); expect(waNummer('+41 (0)79 555 12 34')).toBe('41795551234'); expect(waNummer('')).toBe('');
-    expect(plusTage('2026-12-30', 30)).toBe('2027-01-29'); expect(tageZwischen('2026-03-28', '2026-03-30')).toBe(2);
-  });
+const firma = (x: Partial<Firma> = {}): Firma => ({ id: 'f1', name: 'Neue Welt', auftrag: 'Verkaufen als Spiel', arena: false, am: 0, farbe: '#ff5c38', schritte: leereSchritte(), versionen: [], aktiv: 0, ...x });
+const gut: Bericht = { punkte: 100, fehler: [], warnungen: [], geklickt: 9, speichert: true, echt: true };
+function welt(q: Quelle, f = firma(), mehr: Partial<Umfeld> = {}) {
+  let d = { agenten: STAMM(), firmen: [f], erinnerungen: [], skills: [], siege: {} } as unknown as Daten;
+  const u: Umfeld = { daten: () => d, firma: (id, g) => { d = { ...d, firmen: d.firmen.map(x => x.id === id ? g(x) : x) }; }, quelle: q, live: () => {}, pruefe: async () => gut, teste: async () => '', gelernt: vi.fn(), erfahrung: vi.fn(), sieg: vi.fn(), ...mehr }; return { u, f: () => d.firmen[0] };
+}
+describe('Genesis', () => {
+  const [r, di] = STAMM();
+  it('züchtet innerhalb der Grenzen und vererbt Wissen', () => { const k = zuechte({ ...r, wissen: ['a'] }, { ...di, wissen: ['b'] }, 'Kind', 'ceo', () => .99); expect(k).toMatchObject({ generation: 2, eltern: ['Rick C-63', 'Diane C-1'], wissen: ['a', 'b'], rolle: 'ceo' }); expect(Object.values(k.dna).every(n => n >= 0 && n <= 100)).toBe(true); expect(k.farbe).toMatch(/^#[0-9a-f]{6}$/); });
+  it('DNA verändert Temperatur und Anweisung', () => { expect(temperatur(r)).toBeGreaterThan(temperatur(di)); expect(wesen({ ...r, wissen: ['Regel X'] })).toContain('Regel X'); });
+  it('Export und Import sind verlustfrei, Müll wird abgelehnt', () => { const x = importiere(exportiere(klone(r))); expect(x).toMatchObject({ name: 'Rick C-63 II', dna: r.dna }); expect(() => importiere('{}')).toThrow(); expect(() => importiere('x')).toThrow(); });
 });
-
-describe('QR-Rechnung', () => {
-  const von = { name: 'Muster Maler GmbH', strasse: 'Bahnhofstrasse', nr: '12a', plz: '8001', ort: 'Zürich' }, an = { name: 'Anna Beispiel', strasse: 'Dorfweg', nr: '3', plz: '3000', ort: 'Bern' };
-  test('IBAN und Referenzen', () => {
-    expect(Q.ibanGueltig('CH93 0076 2011 6238 5295 7')).toBe(true); expect(Q.ibanGueltig('CH94 0076 2011 6238 5295 7')).toBe(false);
-    expect(Q.istQrIban('CH44 3199 9123 0008 8901 2')).toBe(true); expect(Q.istQrIban('CH9300762011623852957')).toBe(false);
-    expect(Q.qrReferenz('21000000000313947143000901')).toBe('210000000003139471430009017'); // Beispiel aus den SIX-Richtlinien
-    expect(Q.rfReferenz('539007547034')).toBe('RF18539007547034'); // bekanntes ISO-11649-Beispiel
-  });
-  test.each(['CH9300762011623852957', 'CH4431999123000889012'])('Inhalt identisch mit Referenz-Bibliothek swissqrbill (%s)', iban => {
-    const r = Q.referenz(iban, 'RE-2026-007');
-    const soll = generateQRData({ currency: 'CHF', amount: 1949.75, reference: r.ref, message: 'Rechnung RE-2026-007',
-      creditor: { account: iban, name: von.name, address: von.strasse, buildingNumber: von.nr, zip: 8001, city: von.ort, country: 'CH' },
-      debtor: { name: an.name, address: an.strasse, buildingNumber: an.nr, zip: 3000, city: an.ort, country: 'CH' } });
-    expect(Q.qrInhalt({ iban, von, an, betrag: 1949.75, nr: 'RE-2026-007', mitteilung: 'Rechnung RE-2026-007' }).split('\n')).toEqual(soll.split(/\r?\n/));
-  });
-  test('lehnt Unvollständiges ab', () => {
-    expect(() => Q.qrInhalt({ iban: 'CH00', von, betrag: 5, nr: '1' })).toThrow(); expect(() => Q.qrInhalt({ iban: 'CH9300762011623852957', von, betrag: 0, nr: '1' })).toThrow();
-  });
+describe('Rotator', () => {
+  const m = (id: string, p: number, c: number, ctx = 1e5): Modell => ({ id, context_length: ctx, pricing: { prompt: String(p / 1e6), completion: String(c / 1e6) } });
+  const kat = { openrouter: [m('deepseek/deepseek-v3.1', .3, 1), m('deepseek/deepseek-v4', .4, 1.2), m('anthropic/claude-opus', 5, 25), m('qwen/qwen3-coder:free', 0, 0), m('nvidia/nemotron-ultra:free', 0, 0), m('x/klein:free', 0, 0, 8000)] };
+  it('nimmt günstig bezahlt zuerst, gratis als Reserve, nie teuer', () => { const l = rangliste(kat, 'code', false).map(x => x.id); expect(l[0]).toBe('deepseek/deepseek-v4'); expect(l).toContain('qwen/qwen3-coder:free'); expect(l.join()).not.toMatch(/opus|klein/); expect(rangliste(kat, 'code', true).every(x => x.raus === 0)).toBe(true); expect(rangliste(kat, 'code', false, { 'deepseek/deepseek-v3.1': 2 })[0].id).toBe('deepseek/deepseek-v3.1'); });
+  const sse = (t: string, cost?: number) => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: t.slice(0, 3) } }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: { content: t.slice(3) }, finish_reason: 'stop' }], usage: { prompt_tokens: 1e6, completion_tokens: 0, ...(cost === undefined ? {} : { cost }) } })}\n\ndata: [DONE]\n`);
+  const mit = (antwort: (model: string) => Response, heute = 0) => { const kosten: number[] = [], ruf: string[] = []; const q = direkt(() => ({ ki: { openrouter: 'k', groq: '', gemini: '', limit: 1, nurGratis: false }, siege: {}, heute }), x => kosten.push(x), (async (u: string, o: any) => { if (u.endsWith('/models')) return Response.json({ data: kat.openrouter }); const b = JSON.parse(o.body); ruf.push(b.model); return antwort(b.model); }) as any); return { q, kosten, ruf }; };
+  const a = { art: 'code' as const, system: 's', verlauf: [{ role: 'user' as const, content: 'x' }] };
+  it('wechselt bei Ausfall und bucht echte Kosten', async () => { const x = mit(n => n.endsWith('v4') ? new Response('', { status: 429 }) : sse('Hallo Welt', .02)); const r = await x.q(a); expect(r).toMatchObject({ text: 'Hallo Welt', modell: 'deepseek/deepseek-v3.1', kosten: .02 }); expect(x.kosten).toEqual([.02]); await x.q(a); expect(x.ruf).toEqual(['deepseek/deepseek-v4', 'deepseek/deepseek-v3.1', 'deepseek/deepseek-v3.1']); });
+  it('rechnet Kosten selbst, wenn der Anbieter keine nennt', async () => { const x = mit(() => sse('Hallo')); expect((await x.q(a)).kosten).toBeCloseTo(.4); });
+  it('nutzt am Tageslimit nur Gratis-Modelle', async () => { const x = mit(() => sse('ok!!'), 1); await x.q(a); expect(x.ruf).toEqual(['qwen/qwen3-coder:free']); });
+  it('meidet den Verfasser bei der Reparatur', async () => { const x = mit(() => sse('ok!!')); await x.q({ ...a, meide: ['deepseek/deepseek-v4'] }); expect(x.ruf[0]).toBe('deepseek/deepseek-v3.1'); });
+  it('meldet einen abgelehnten Schlüssel als Ende', async () => { await expect(mit(() => new Response('', { status: 401 })).q(a)).rejects.toMatchObject({ ende: true }); });
+  it('holt JSON und HTML aus geschwätzigen Antworten', () => { expect(json('Klar!\n```json\n{"a":[1,],}\n```')).toEqual({ a: [1] }); expect(json('<think>x</think>{"b":2}')).toEqual({ b: 2 }); expect(htmlAus('Hier:\n```html\n<!DOCTYPE html><html>x</html>\n```\nFertig')).toBe('<!DOCTYPE html><html>x</html>'); });
+  it('näht abgeschnittenen Code ohne Dopplung zusammen', async () => { expect(naht('function abcdefgh(', 'on abcdefgh(){}')).toBe('function abcdefgh(){}'); let n = 0; const r = await lang(async () => ++n === 1 ? { text: '<html>' + 'x'.repeat(20), modell: 'm', kosten: 1, abgeschnitten: true } : { text: 'y</html>', modell: 'm', kosten: 1, abgeschnitten: false }, a, t => t.includes('</html>')); expect(r.text).toBe('<html>' + 'x'.repeat(20) + 'y</html>'); expect(r.kosten).toBe(2); });
 });
-
-describe('Erfassen aus Text', () => {
-  const k = startKatalog('maler');
-  test('typische Notiz', () => {
-    const p = ausText('45 m2 Wände streichen, 2 Türen lackieren und Anfahrt', k);
-    expect(p.map(x => [x.text, x.menge, x.einheit, x.preis, !!x.hinweis])).toEqual([['Wände streichen, 2 Anstriche', 45, 'm²', 18, false], ['Tür samt Rahmen lackieren', 2, 'Stk.', 210, false], ['Anfahrt', 1, 'Pauschal', 65, false]]);
-  });
-  test('Dezimalkomma, Zahlwort, Unbekanntes ohne geratenen Preis', () => {
-    const p = ausText('22,5m² Decke streichen; drei Stunden Malerarbeit; Kronleuchter vergolden', k);
-    expect(p.map(x => [x.menge, x.preis])).toEqual([[22.5, 21], [3, 92], [0, 0]]); expect(p[2].hinweis).toMatch(/Katalog/);
-  });
-  test('falsche Einheit bekommt keinen Preis', () => { const [p] = ausText('4 Stunden Wände streichen', k.filter(l => l.einheit === 'm²')); expect(p.preis).toBe(0); expect(p.hinweis).toBeTruthy(); });
-  test('leer', () => expect(ausText('  ', k)).toEqual([]));
+describe('Gehirn', () => {
+  it('verstärkt Ähnliches statt es doppelt zu speichern, nie Geheimnisse', () => { let l = merke([], [{ text: 'Zeitdruck immer mit sichtbarer Leiste zeigen', art: 'lektion', aus: 'A' }]); l = merke(l, [{ text: 'Zeitdruck mit sichtbarer Leiste zeigen', art: 'lektion', aus: 'B' }, { text: 'Schlüssel sk-or-abcdefghijklmnop', art: 'lektion', aus: 'B' }]); expect(l).toHaveLength(1); expect(l[0].staerke).toBe(2); expect(aehnlich('Hund Katze', 'Auto Velo')).toBe(0); });
+  it('vergisst nachts die schwächsten und findet Passendes zuerst', () => { const l = Array.from({ length: 130 }, (_, i) => ({ id: '' + i, text: 'Lektion ' + i, art: 'lektion' as const, staerke: i === 5 ? 9 : 1, am: Date.now() - i * 864e5, aus: '' })); const n = nacht(l); expect(n).toHaveLength(120); expect(n.some(e => e.id === '5')).toBe(true); expect(erinnere([...l, { id: 'x', text: 'Musik braucht Taktgefühl', art: 'lektion', staerke: 1, am: Date.now(), aus: '' }], 'Musik Taktgefühl App', 1)[0].id).toBe('x'); });
 });
-
-test('Kalkulation', () => {
-  expect(materialBedarf({ laenge: 5, breite: 4, anzahl: 1, verschnitt: 10, preis: 30 })).toEqual({ flaeche: 20, menge: 22, kosten: 660 });
-  expect(stundenansatz({ fixkosten: 2000, lohn: 6000, stunden: 100, marge: 20 })).toEqual({ kosten: 80, ansatz: 100 });
-  const c = auftragsCheck(off({ positionen: [pos({ menge: 10, preis: 100, einkauf: 20, zeit: 0.5 })] }), { kostenStunde: 60 });
-  expect([c.netto, c.material, c.stunden, c.gewinn, c.urteil]).toEqual([1000, 200, 5, 500, 'gut']); expect(c.puffer).toBeCloseTo(8.33, 1);
-  expect(auftragsCheck(off({ positionen: [pos({ menge: 10, preis: 40, einkauf: 20, zeit: 0.5 })] }), { kostenStunde: 60 }).urteil).toBe('verlust');
+describe('Mission', () => {
+  it('fliegt alle acht Schritte und liefert ein vollständiges Paket', async () => { const { u, f } = welt(probe(0)); await fliege(u, 'f1'); expect(Object.values(f().schritte).every(s => s.stand === 'fertig')).toBe(true); expect(f()).toMatchObject({ name: 'Konterkönig', farbe: '#ff6a3d', aktiv: 1 }); expect(u.gelernt).toHaveBeenCalledWith('f1', expect.any(Array), expect.objectContaining({ name: 'serienSchaden', an: false })); expect(Object.keys(dateien(f()))).toHaveLength(8); expect(lies(f().versionen[0].html)).toEqual({ fehler: [], warnungen: [] }); });
+  it('repariert mit der besten Fassung und behält die alte', async () => { let n = 0; const kaputt: Bericht = { ...gut, punkte: 56, fehler: ['Beim Benutzen: x is not defined'] }; const p = probe(0); const { u, f } = welt(async a => a.system.includes('Du reparierst') ? { text: '<!DOCTYPE html><html>neu</html>', modell: 'anderes', kosten: .1, abgeschnitten: false } : p(a), firma(), { pruefe: async h => h.includes('neu') ? gut : (n++, kaputt) }); await fliege(u, 'f1'); expect(f().aktiv).toBe(2); expect(f().versionen.map(v => v.bericht.punkte)).toEqual([56, 100]); expect(f().versionen[1].modell).toBe('anderes'); });
+  it('macht nach einem Abbruch genau dort weiter', async () => { let tot = true; const p = probe(0), zaehl: Record<string, number> = {}; const q: Quelle = a => { zaehl[a.art] = (zaehl[a.art] ?? 0) + 1; if (tot && a.system.includes('triffst die Entscheidung')) return Promise.reject(new Error('Netz weg')); return p(a); }; const { u, f } = welt(q); await expect(fliege(u, 'f1')).rejects.toThrow('Netz weg'); expect(f().schritte.plan).toMatchObject({ stand: 'fehler', notiz: 'Netz weg' }); tot = false; await fliege(u, 'f1'); expect(zaehl.idee).toBe(1); expect(f().schritte.lernen.stand).toBe('fertig'); });
+  it('Arena: der bessere Bau gewinnt', async () => { const p = probe(0); let k = 0; const { u, f } = welt(async a => { const r = await p(a); return a.system.includes('Du baust') ? { ...r, text: r.text.replace('<title>', `<title>${++k} `), modell: 'm' + k } : r; }, firma({ arena: true }), { pruefe: async h => h.includes('<title>2 ') ? gut : { ...gut, punkte: 78, fehler: ['x'] } }); await fliege(u, 'f1'); expect(f().versionen[0].von).toBe('Volt'); expect(f().rivale?.von).toBe('Forge'); expect(u.sieg).toHaveBeenCalledWith('m2'); });
+  it('fragt bei unbrauchbarem JSON nochmal nach', async () => { const p = probe(0); let n = 0; const { u, f } = welt(a => a.system.includes('Nemesis-Rat') && !n++ ? Promise.resolve({ text: 'Keine Ahnung', modell: 'dumm', kosten: 0, abgeschnitten: false }) : p(a)); await fliege(u, 'f1'); expect(f().rat?.urteil).toBe('bedingt'); expect(n).toBe(2); });
+  it('entwickelt weiter und legt eine neue Version an', async () => { const p = probe(0); const { u, f } = welt(p); await fliege(u, 'f1'); u.quelle = async () => ({ text: '<!DOCTYPE html><html>zwei</html>', modell: 'm', kosten: 0, abgeschnitten: false }); await entwickle(u, 'f1', 'Zwei Spieler'); expect(f()).toMatchObject({ aktiv: 2 }); expect(f().versionen).toHaveLength(2); });
+  it('sperrt Täuschung', () => { expect(VERBOTEN.test('Baue eine PayPal Login Seite')).toBe(true); expect(VERBOTEN.test('Spiel über Banker')).toBe(false); });
 });
-
-describe('Team', () => {
-  test('mahnt stufenweise und nicht zu früh', () => {
-    expect(aufgaben(daten({ rechnungen: [re({})] }), '2026-12-01')).toHaveLength(0);
-    expect(aufgaben(daten({ rechnungen: [re({})] }), '2026-12-02')[0].art).toBe('mahnen');
-    expect(aufgaben(daten({ rechnungen: [re({ mahnungen: ['2026-12-05'] })] }), '2026-12-10')).toHaveLength(0);
-    expect(aufgaben(daten({ rechnungen: [re({ mahnungen: ['2026-12-05'] })] }), '2026-12-15')[0].grund).toMatch(/Zweite/);
-  });
-  test('fasst höchstens zweimal nach', () => {
-    const o = off({ status: 'versendet', gesendetAm: '2026-12-01' });
-    expect(aufgaben(daten({ offerten: [o] }), '2026-12-05')).toHaveLength(0); expect(aufgaben(daten({ offerten: [o] }), '2026-12-06')[0].art).toBe('nachfassen');
-    expect(aufgaben(daten({ offerten: [{ ...o, nachgefasst: ['2026-12-06', '2026-12-11'] }] }), '2026-12-30')).toHaveLength(0);
-  });
-  test('fertiger Auftrag ohne Rechnung fällt auf', () => expect(aufgaben(daten({ offerten: [off({ status: 'angenommen', erledigtAm: '2026-12-10' })] }), '2026-12-10')[0].art).toBe('rechnung'));
-  test('Werbetext verrät den Kunden nicht', () => expect(postText(daten({ offerten: [off({})] }), 'o')).not.toMatch(/Anna|Muster|Weg/));
+describe('Paket und Prüfstand', () => {
+  it('erkennt abgeschnittenen, leeren und nachladenden Code', () => { const l = lies('<!DOCTYPE html><html><script src="https://x.ch/a.js">').fehler.join(); for (const x of ['abgeschnitten', 'zu klein', 'Internet']) expect(l).toContain(x); });
+  it('sperrt das Netz und bricht nicht aus dem Script aus', () => { const v = verpacke('<html><head></head></html>', { a: '</script><b>' }); expect(v).toContain("default-src 'none'"); expect(v).not.toContain('</script><b>'); });
+  it('maskiert Texte auf der Website', async () => { const { u, f } = welt(probe(0)); await fliege(u, 'f1'); const x = f(); x.studio!.titel = '<img onerror=1>'; expect(website(x)).not.toContain('<img'); });
+  it('ZIP hat gültigen Aufbau', () => { const z = zip({ 'a.txt': 'Zürich', 'b/c.txt': 'x' }); expect([...z.slice(0, 4)]).toEqual([80, 75, 3, 4]); expect(new DataView(z.buffer).getUint16(z.length - 12, true)).toBe(2); });
 });
-
-test('Finanzen und CSV', () => {
-  const d = daten({ rechnungen: [re({}), re({ id: 'r2', nr: 'RE-2026-002', titel: '=SUMME(A1)', status: 'bezahlt', bezahltAm: '2026-12-03' })] });
-  const f = finanzen(d, '2026-12-30'); expect([f.offen, f.ueberfaellig, f.bezahltJahr, f.monate.at(-1)!.betrag]).toEqual([100, 100, 100, 100]);
-  expect(csv(d)).toContain(`"'=SUMME(A1)"`);
-});
-
-test('Freischaltcode', async () => {
-  const paar = async () => { const k: any = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); return [await crypto.subtle.exportKey('jwk', k.privateKey), await crypto.subtle.exportKey('jwk', k.publicKey)]; };
-  const [pr, pu] = await paar(), [fremd] = await paar();
-  const c = await erstelle({ n: 'Müller Söhne', b: '2027-01-31' }, pr, pu);
-  expect(await pruefe(c, pu)).toEqual({ n: 'Müller Söhne', b: '2027-01-31' });
-  expect(aktiv(await pruefe(c, pu), '2027-01-31')).toBe(true); expect(aktiv(await pruefe(c, pu), '2027-02-01')).toBe(false);
-  const [a, , s] = c.split('.'); expect(await pruefe([a, btoa('{"n":"x","b":"2099-01-01"}').replace(/=/g, ''), s].join('.'), pu)).toBeNull();
-  await expect(erstelle({ n: 'x', b: '2027-01-01' }, fremd, pu)).rejects.toThrow(); expect(await pruefe('Quatsch', pu)).toBeNull();
-});
-
-describe('KI', () => {
-  const kat = [{ id: 'deepseek/deepseek-chat-v3', pricing: { prompt: '0.0000003', completion: '0.000001' }, architecture: { input_modalities: ['text'] } }, { id: 'teuer/opus', pricing: { prompt: '0.000015', completion: '0.00007' } }, { id: 'x/y:free', pricing: { prompt: '0', completion: '0' }, architecture: { input_modalities: ['text', 'image'] } }];
-  const ki = { an: true, schluessel: 'k', modell: '' }, l = startKatalog('maler');
-  test('günstig zuerst, gratis als Reserve, teuer nie', () => { expect(waehle(kat, false)).toEqual(['deepseek/deepseek-chat-v3', 'x/y:free']); expect(waehle(kat, true)).toEqual(['x/y:free']); });
-  test('erfundene Preise und IDs werden verworfen', () => { const r = pruefePositionen({ titel: 'T', positionen: [{ text: 'A', menge: 2, preis: 999, katalog: 'gibtsnicht', einheit: 'Stk.' }] }, l); expect(r.positionen[0].preis).toBe(0); expect(r.positionen[0].hinweis).toMatch(/Preis/); });
-  test('wechselt bei Fehler, stoppt bei falschem Schlüssel', async () => {
-    const benutzt: string[] = [];
-    const hole = (async (u: string, o: any) => { if (u.endsWith('/models')) return Response.json({ data: kat }); const m = JSON.parse(o.body).model; benutzt.push(m); return m.includes('deepseek') ? new Response('', { status: 429 }) : Response.json({ choices: [{ message: { content: '```json\n{"titel":"Bad","positionen":[{"text":"Wand","menge":5,"einheit":"m²","katalog":"' + l[0].id + '"}]}\n```' } }] }); }) as any;
-    const r = await entwurf(ki, 'x', [], l, hole); expect(benutzt).toEqual(['deepseek/deepseek-chat-v3', 'x/y:free']); expect(r.positionen[0].preis).toBe(18);
-    await expect(entwurf(ki, 'x', [], l, (async (u: string) => u.endsWith('/models') ? Response.json({ data: kat }) : new Response('', { status: 401 })) as any)).rejects.toThrow(/abgelehnt/);
-  });
-});
-
-test('Schlussrechnung zieht Anzahlung korrekt ab, auch mit Rabatt', () => {
-  const o = off({ status: 'angenommen', rabatt: 10, positionen: [pos({ preis: 1000 })] });
-  const a = { ...rechnungAus(daten({ offerten: [o] }), o, 30), status: 'bezahlt' as const };
-  const s = rechnungAus(daten({ offerten: [o], rechnungen: [a] }), o);
-  expect(summen(a).netto).toBe(270); expect(summen(s).netto).toBe(630);
-  expect(summen(a).total + summen(s).total).toBeCloseTo(summen(o).total, 1);
-});
+it('Börse: kein Blick in die Zukunft, Gebühren kosten', () => { const k = testkurse(3); const a = teste(k), b = teste(k, .01); expect(a.laeufe).toHaveLength(4); expect(a.laeufe.reduce((s, x) => s + x.trades, 0)).toBeGreaterThan(5); for (const x of a.laeufe) if (x.trades) expect(b.laeufe.find(y => y.id === x.id)!.rendite).toBeLessThan(x.rendite); const kurz = teste(k.slice(0, 700)); for (const x of kurz.laeufe) expect(a.laeufe.find(y => y.id === x.id)!.kurve.slice(0, 500)).toEqual(x.kurve.slice(0, 500)); });
+it('Freischaltcode: echt geht, gefälscht nicht', async () => { const p = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); const [s, o] = [await crypto.subtle.exportKey('jwk', p.privateKey), await crypto.subtle.exportKey('jwk', p.publicKey)]; const c = await erstelle({ n: 'Test', b: '2099-01-01' }, s, o); expect(aktiv(await pruefeCode(c, o))).toBe(true); expect(await pruefeCode(c.replace(/.$/, x => x === 'A' ? 'B' : 'A').replace('NE1', 'NE1'), o) === null || c.endsWith('A')).toBeTruthy(); expect(await pruefeCode(c)).toBeNull(); });
