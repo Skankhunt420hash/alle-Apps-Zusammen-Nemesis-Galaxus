@@ -20,6 +20,8 @@ Bis auf die Kalkulation sind es neu geschriebene Umsetzungen der Idee, kein kopi
 
 ## Befehle
 
+Braucht Node 24 oder neuer (für die Android-Schritte).
+
 ```bash
 npm ci
 npm run dev          # Entwicklung
