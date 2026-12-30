@@ -1,45 +1,50 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Download, Maximize2, Play, RotateCcw, Trash2, Undo2, Wand2, X } from 'lucide-react';
-import { fortschritt, kosten } from '../core/mission';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Download, Maximize2, MousePointerClick, Play, RotateCcw, Send, Trash2, Undo2, Wand2, X } from 'lucide-react';
+import { aktive, fortschritt, kosten, type Stelle } from '../core/mission';
 import { auf, dateien, dateiname, html, launchKit, symbol, verkaufsblatt, websiteVorschau, zip } from '../core/paket';
 import { verpacke } from '../core/pruefstand';
 import { ROLLEN, SCHRITTE, type Firma, type Linie, type SchrittId, type Version } from '../core/typen';
-import { baueUm, useLage } from '../laufzeit';
+import { baueUm, kiBereit, loesche, operiereFirma, useLage } from '../laufzeit';
 import { teilen } from '../plattform';
-import { aendere, aendereFirma, useDaten } from '../speicher';
+import { aendereFirma, merkeSpielstand, spielstand, useDaten, vergissSpielstand } from '../speicher';
 import { abflug, probeflug, SAGT } from './galaxie';
+import { brauchtKi, Mutagen, Werkstatt } from './werkstatt';
 import { frage, gehe, Kopie, Robo, Seite, toast, usd, versuche, Wahl } from './teile';
 
-const lager = new Map<string, Record<string, string>>();
-/** Zeigt die gebaute App in einem abgeschotteten Rahmen. Ihr Speicher überlebt den Wechsel der Seite. */
-export function Rahmen({ h, id, titel }: { h: string; id: string; titel: string }) {
-  const r = useRef<HTMLIFrameElement>(null); const doc = useMemo(() => verpacke(h, lager.get(id)), [h, id]);
-  useEffect(() => { const f = (e: MessageEvent) => { if (e.source === r.current?.contentWindow && e.data?.nemesis === 'speicher' && JSON.stringify(e.data.d).length < 2e6) lager.set(id, e.data.d); }; addEventListener('message', f); return () => removeEventListener('message', f); }, [id]);
-  return <iframe ref={r} key={doc.length} sandbox="allow-scripts allow-forms" srcDoc={doc} title={titel} />;
+/** Zeigt die gebaute App in einem abgeschotteten Rahmen. Ihr Spielstand bleibt auf dem Gerät, auch nach einem Neustart. */
+export function Rahmen({ h, id, titel, zauber = false, gewaehlt }: { h: string; id: string; titel: string; zauber?: boolean; gewaehlt?: (s: Stelle) => void }) {
+  const r = useRef<HTMLIFrameElement>(null), g = useRef(gewaehlt); g.current = gewaehlt; const [doc, setD] = useState('');
+  useEffect(() => { let da = true; void spielstand(id).then(s => { if (da) setD(verpacke(h, s, { zauber: true })); }); return () => { da = false; }; }, [h, id]);
+  useEffect(() => { const f = (e: MessageEvent) => { if (e.source !== r.current?.contentWindow || !e.data) return; if (e.data.nemesis === 'speicher' && e.data.d && typeof e.data.d === 'object' && JSON.stringify(e.data.d).length < 2e6) merkeSpielstand(id, e.data.d); if (e.data.nemesis === 'element') g.current?.({ html: String(e.data.html).slice(0, 700), text: String(e.data.text).slice(0, 60), pfad: String(e.data.pfad).slice(0, 300) }); }; addEventListener('message', f); return () => removeEventListener('message', f); }, [id]);
+  const sag = () => r.current?.contentWindow?.postMessage({ nemesis: 'zauber', an: zauber }, '*'); useEffect(sag, [zauber, doc]);
+  return doc ? <iframe ref={r} key={doc} sandbox="allow-scripts allow-forms" srcDoc={doc} title={titel} onLoad={sag} /> : null;
 }
 export function Firmen() {
   const d = useDaten(); return <Seite titel="Firmen">{!d.firmen.length && <div className="kasten"><p>Noch keine Firma. Der Probelauf zeigt dir in etwa einer Minute, wie aus einem Satz eine wird.</p><button className="btn sig" onClick={probeflug}>Probelauf ansehen</button></div>}
-    <div className="gitter">{[...d.firmen].reverse().map(f => { const v = f.versionen.find(x => x.nr === f.aktiv), p = fortschritt(f); return <button key={f.id} className="fkarte" style={{ background: f.farbe, color: auf(f.farbe) }} onClick={() => gehe('firma-' + f.id)}><strong>{f.name}</strong><span>{f.plan?.slogan ?? (f.auftrag || 'Ricks Überraschung')}</span><small>{p < 1 ? `${Math.round(p * 8)} von 8 Schritten` : `Version ${f.aktiv}, ${v?.bericht.punkte} Punkte`}{f.beispiel ? ', Beispiel' : ''}</small></button>; })}</div></Seite>;
+    <Mutagen /><div className="gitter">{[...d.firmen].reverse().map(f => { const v = aktive(f), p = fortschritt(f); return <button key={f.id} className="fkarte" style={{ background: f.farbe, color: auf(f.farbe) }} onClick={() => gehe('firma-' + f.id)}><strong>{f.name}</strong><span>{f.plan?.slogan ?? (f.auftrag || 'Ricks Überraschung')}</span><small>{p < 1 ? `${Math.round(p * 8)} von 8 Schritten` : `Version ${f.aktiv}, ${v?.bericht.punkte} Punkte`}{f.beispiel ? ', Beispiel' : ''}</small></button>; })}</div></Seite>;
 }
 export function FirmaSeite({ id }: { id: string }) {
-  const d = useDaten(), l = useLage(), f = d.firmen.find(x => x.id === id); const [t, setT] = useState<'app' | 'weg' | 'web' | 'launch'>('app'), [gross, setG] = useState(false), [wunsch, setW] = useState('');
+  const d = useDaten(), l = useLage(), f = d.firmen.find(x => x.id === id); const [t, setT] = useState<'app' | 'werk' | 'weg' | 'web' | 'launch'>('app'), [gross, setG] = useState(false), [wunsch, setW] = useState(''), [zauber, setZ] = useState(false), [stelle, setS] = useState<Stelle | null>(null);
+  useEffect(() => { if (!gross) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setG(false); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [gross]);
   if (!f) return <Seite titel="Diese Firma gibt es nicht mehr" zurueck="firmen"><p>Vielleicht hast du sie gelöscht.</p></Seite>;
-  const v = f.versionen.find(x => x.nr === f.aktiv), fertig = fortschritt(f) === 1, laeuft = l.firma === id;
-  const umbau = (w: string) => versuche(async () => { const n = await baueUm(id, w); setW(''); toast(`Version ${n.nr}: ${n.bericht.punkte} Punkte`); });
+  const v = aktive(f), fertig = fortschritt(f) === 1, umbaubar = fertig && (!f.beispiel || kiBereit()), laeuft = l.firma === id;
+  const umbau = (w: string) => versuche(async () => { brauchtKi(); const n = await baueUm(id, w, stelle ?? undefined); setW(''); setS(null); toast(n.aktiv ? `Version ${n.version.nr}: ${n.version.bericht.punkte} Punkte` : `Version ${n.version.nr} hat neue Fehler. Die alte bleibt aktiv.`); });
+  const heile = () => versuche(async () => { brauchtKi(); const r = await operiereFirma(id, []); toast(r.besser ? `Geheilt: ${r.bericht.punkte} Punkte` : 'Keine Verbesserung. Die alte Version bleibt.'); });
+  const schick = () => versuche(async () => { if (await teilen(new Blob([html(f)], { type: 'text/html' }), dateiname(f.name) + '.html')) toast('App als Datei bereit.'); });
   const exp = () => versuche(async () => { if (await teilen(new Blob([zip(dateien(f))], { type: 'application/zip' }), dateiname(f.name) + '.zip')) toast('Paket ist bereit.'); });
-  return <Seite titel={f.name} zurueck="firmen" rechts={<button className="ico" aria-label="Firma löschen" disabled={laeuft} onClick={async () => { if (await frage(`${f.name} löschen? Das lässt sich nicht rückgängig machen.`, 'Löschen')) { gehe('firmen'); aendere(x => ({ ...x, firmen: x.firmen.filter(y => y.id !== id) })); } }}><Trash2 /></button>}>
-    {f.plan && <p className="vor">{f.plan.slogan}</p>}{f.beispiel && <p className="marke">Beispiel ohne echte KI. Die App darin läuft wirklich.</p>}
+  return <Seite titel={f.name} zurueck="firmen" rechts={<button className="ico" aria-label="Firma löschen" disabled={laeuft} onClick={async () => { if (await frage(`${f.name} löschen?`, 'Löschen')) { gehe('firmen'); loesche(id); vergissSpielstand(id); } }}><Trash2 /></button>}>
+    {f.plan && <p className="vor">{f.plan.slogan}</p>}{f.eltern && <p className="klein">Verschmolzen aus {f.eltern.map(e => d.firmen.find(x => x.id === e)?.name ?? 'einer gelöschten Firma').join(' und ')}.</p>}{f.beispiel && <p className="marke">Beispiel ohne echte KI. Die App darin läuft wirklich.</p>}
     {!fertig && !laeuft && <div className="kasten"><p>{Object.values(f.schritte).find(s => s.stand === 'fehler')?.notiz ?? 'Die Mission wurde unterbrochen.'} Alles bis hier ist gespeichert.</p><button className="btn sig" onClick={() => void abflug(id)}><Play size={18} />Weitermachen</button></div>}
-    <Wahl l="Ansicht" werte={[['app', 'App'], ['weg', 'Der Weg'], ['web', 'Website'], ['launch', 'Launch']]} wert={t} setze={setT} />
-    {t === 'app' && (v ? <div className="zwei"><div className="telefon"><Rahmen h={v.html} id={f.id} titel={f.name} /></div><div className="st">
+    <Wahl l="Ansicht" werte={[['app', 'App'], ...(v && fertig ? [['werk', 'Werkstatt'] as ['werk', string]] : []), ['weg', 'Der Weg'], ['web', 'Website'], ['launch', 'Launch']]} wert={t} setze={setT} />
+    {t === 'app' && (v ? <div className="zwei"><div className="telefon">{!gross && <Rahmen h={v.html} id={f.id} titel={f.name} zauber={zauber} gewaehlt={s => { setS(s); setZ(false); }} />}</div><div className="st">
       <div className="zahlen"><div><b>{v.bericht.punkte}</b>von 100 Punkten</div><div><b>{v.bericht.geklickt}</b>Knöpfe geprüft</div><div><b>{v.html.split('\n').length}</b>Zeilen Code</div></div>
       {[...v.bericht.fehler, ...v.bericht.warnungen].length > 0 && <ul className="liste">{[...v.bericht.fehler, ...v.bericht.warnungen].map(x => <li key={x}>{x}</li>)}</ul>}
-      <div className="reihe"><button className="btn sig" onClick={() => setG(true)}><Maximize2 size={18} />Gross spielen</button><button className="btn" disabled={!f.studio} onClick={exp}><Download size={18} />Alles als ZIP</button></div>
-      {!f.beispiel && fertig && <><label>Was soll anders werden?<textarea rows={3} value={wunsch} onChange={e => setW(e.target.value)} placeholder="z. B. Mach einen Zwei-Spieler-Modus dazu" /></label><div className="reihe"><button className="btn" disabled={!wunsch.trim() || !!l.firma} onClick={() => umbau(wunsch)}><Wand2 size={18} />{laeuft ? 'Forge baut …' : 'Umbauen'}</button>{v.bericht.punkte < 100 && <button className="btn" disabled={!!l.firma} onClick={() => umbau('Behebe alle Befunde vom Prüfstand: ' + [...v.bericht.fehler, ...v.bericht.warnungen].join('; '))}><RotateCcw size={18} />Befunde beheben</button>}</div>{laeuft && l.text && <pre className="live">{l.text.slice(-420)}</pre>}</>}
+      <div className="reihe"><button className="btn sig" onClick={() => setG(true)}><Maximize2 size={18} />Gross spielen</button><button className="btn" disabled={!f.studio} onClick={exp}><Download size={18} />Alles als ZIP</button><button className="btn" onClick={schick}><Send size={18} />App verschicken</button></div>
+      {umbaubar && <><button className="btn zauber" aria-pressed={zauber} disabled={!!l.firma} onClick={() => setZ(!zauber)}><MousePointerClick size={19} />{zauber ? 'Tipp in der App an, was dich stört' : 'Zauberstab: antippen statt beschreiben'}</button>{stelle && <p className="stelle"><span>Ausgewählt: <b>{stelle.text}</b></span><button className="ico" aria-label="Auswahl aufheben" onClick={() => setS(null)}><X size={18} /></button></p>}<label>{stelle ? 'Was soll damit passieren?' : 'Was soll anders werden?'}<textarea rows={3} value={wunsch} onChange={e => setW(e.target.value)} placeholder="z. B. Mach einen Zwei-Spieler-Modus dazu" /></label><div className="reihe"><button className="btn" disabled={!wunsch.trim() || !!l.firma} onClick={() => umbau(wunsch)}><Wand2 size={18} />{laeuft && l.art === 'umbau' ? 'Wird gebaut …' : 'Umbauen'}</button>{v.bericht.punkte < 100 && <button className="btn" disabled={!!l.firma} onClick={heile}><RotateCcw size={18} />Befunde beheben</button>}</div>{laeuft && l.text && <pre className="live">{l.text.slice(-420)}</pre>}</>}
       {f.versionen.length > 1 && <><h2>Zeitmaschine</h2><div className="liste">{[...f.versionen].reverse().map(x => <Fassung key={x.nr} x={x} an={x.nr === f.aktiv} setze={() => aendereFirma(id, y => ({ ...y, aktiv: x.nr }))} />)}</div></>}
       {f.rivale && <div className="kasten"><h2>Arena</h2><p>{f.versionen[0]?.von ?? 'Der Sieger'} gewann. {f.rivale.von} kam auf {f.rivale.bericht.punkte} Punkte.</p><button className="btn" disabled={!!l.firma} onClick={() => aendereFirma(id, y => { const nr = Math.max(...y.versionen.map(q => q.nr)) + 1; return { ...y, versionen: [...y.versionen, { ...y.rivale!, nr, notiz: 'Aus der Arena geholt' }], aktiv: nr, rivale: undefined }; })}><Undo2 size={18} />Lieber die von {f.rivale.von}</button></div>}
     </div></div> : <p>Die App entsteht gerade erst. Schau solange unter «Der Weg» zu.</p>)}
-    {t === 'weg' && <Weg f={f} />}
+    {t === 'werk' && v && <Werkstatt f={f} />}{t === 'weg' && <Weg f={f} />}
     {t === 'web' && (f.studio && f.plan ? <><div className="web"><iframe sandbox="" srcDoc={websiteVorschau(f)} title={'Website ' + f.name} /></div><p className="klein">Im ZIP steckt die fertige Website mit der laufenden App darin. Impressum und Datenschutz ergänzt du vor dem Start.</p></> : <p>Nova hat noch nicht angefangen.</p>)}
     {t === 'launch' && (f.studio && f.plan ? <Launch f={f} /> : <p>Nova hat noch nicht angefangen.</p>)}
     {gross && <div className="vollbild"><button className="ico" aria-label="Schliessen" onClick={() => setG(false)}><X /></button><Rahmen h={html(f)} id={f.id} titel={f.name + ' gross'} /></div>}

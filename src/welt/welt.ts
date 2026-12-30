@@ -1,7 +1,7 @@
 // Die Galaxie: Station in der Mitte, jede Firma ein Planet, Agenten fliegen dorthin, wo sie gerade arbeiten.
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-export type WPlanet = { id: string; name: string; farbe: string; bau: number; haeuser: number };
+export type WPlanet = { id: string; name: string; farbe: string; bau: number; haeuser: number; monde: string[] };
 export type WAgent = { id: string; farbe: string; ziel: string };
 export type Zustand = { planeten: WPlanet[]; agenten: WAgent[]; aktiv: string };
 
@@ -23,8 +23,8 @@ function roboter(f: string) {
   for (const x of [-.055, .055]) { const e = new T.Mesh(new T.SphereGeometry(.022, 8, 8), licht); e.position.set(x, .24, .13); g.add(e); } const an = new T.Mesh(new T.CylinderGeometry(.008, .008, .12), dunkel); an.position.y = .4; const b = new T.Mesh(new T.SphereGeometry(.03, 8, 8), licht); b.position.y = .47; g.add(an, b);
   const s = new T.Mesh(new T.ConeGeometry(.06, .22, 8), new T.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: .8 })); s.rotation.x = Math.PI; s.position.y = -.26; s.name = 'duese'; g.add(s); return g;
 }
-export function starteWelt(ort: HTMLElement, waehle: (id: string) => void) {
-  const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.domElement.setAttribute('aria-hidden', 'true'); ort.append(r.domElement); const schilder = document.createElement('div'); schilder.className = 'schilder'; ort.append(schilder);
+export function starteWelt(ort: HTMLElement, waehle: (id: string) => void, verloren: () => void = () => {}) {
+  const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.domElement.setAttribute('aria-hidden', 'true'); ort.append(r.domElement); const weg3d = (e: Event) => { e.preventDefault(); verloren(); }; r.domElement.addEventListener('webglcontextlost', weg3d); const schilder = document.createElement('div'); schilder.className = 'schilder'; ort.append(schilder);
   const s = new T.Scene(); s.background = new T.Color('#071c1f'); s.fog = new T.FogExp2('#071c1f', .011); const kam = new T.PerspectiveCamera(48, 1, .1, 400); kam.position.set(0, 9, 19);
   const st = new OrbitControls(kam, r.domElement); st.enableDamping = true; st.enablePan = false; st.minDistance = 3.2; st.maxDistance = 60; st.autoRotateSpeed = .35; const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches; st.autoRotate = !ruhig;
   s.add(new T.HemisphereLight('#d8fff0', '#17353a', 1.15)); const sonne = new T.DirectionalLight('#fff0cf', 2.4); sonne.position.set(8, 12, 9); s.add(sonne); const kern = new T.PointLight('#c8ff2e', 60, 26); s.add(kern);
@@ -46,7 +46,7 @@ export function starteWelt(ort: HTMLElement, waehle: (id: string) => void) {
       if (!p) {
         const g = new T.Group(), f = planetForm(d), kugel = new T.Mesh(f, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .75 })); const gitter = new T.LineSegments(new T.WireframeGeometry(new T.IcosahedronGeometry(1.12, 2)), new T.LineBasicMaterial({ color: '#c8ff2e', transparent: true, opacity: .55 }));
         const haus = new T.Group(), h = zufall(d.id + 'h'); for (let k = 0; k < 14; k++) { const v = new T.Vector3(h() - .5, h() - .5, h() - .5).normalize(), b = new T.Mesh(new T.BoxGeometry(.07 + h() * .05, .16 + h() * .24, .07 + h() * .05), new T.MeshStandardMaterial({ color: '#fff3d6', emissive: d.farbe, emissiveIntensity: .35 })); b.position.copy(v).multiplyScalar(1.12); b.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v); haus.add(b); }
-        const hof = sp(d.farbe, 4.6, 0, 0, 0, .32); g.add(kugel, gitter, haus, hof); g.position.copy(platz(i)); g.scale.setScalar(1.25); s.add(g); const schild = document.createElement('button'); schild.type = 'button'; schild.onclick = () => waehle(d.id); schilder.append(schild); p = { d, g, kugel, gitter, haus, schild, ort: platz(i), bau: d.bau }; P.set(d.id, p); kugel.userData.id = d.id;
+        const hof = sp(d.farbe, 4.6, 0, 0, 0, .32); g.add(kugel, gitter, haus, hof); const monde = new T.Group(); monde.name = 'monde'; d.monde.forEach((c, k) => { const m = new T.Mesh(new T.IcosahedronGeometry(.27, 2), new T.MeshStandardMaterial({ color: c, flatShading: true, roughness: .6 })), w = k / d.monde.length * Math.PI * 2; m.position.set(Math.cos(w) * 1.95, Math.sin(w) * .35, Math.sin(w) * 1.95); monde.add(m); }); g.add(monde); g.position.copy(platz(i)); g.scale.setScalar(1.25); s.add(g); const schild = document.createElement('button'); schild.type = 'button'; schild.onclick = () => waehle(d.id); schilder.append(schild); p = { d, g, kugel, gitter, haus, schild, ort: platz(i), bau: d.bau }; P.set(d.id, p); kugel.userData.id = d.id;
       }
       p.d = d; p.ort = platz(i); if (p.schild.textContent !== d.name) p.schild.textContent = d.name;
     });
@@ -61,7 +61,7 @@ export function starteWelt(ort: HTMLElement, waehle: (id: string) => void) {
   const bild = (ms: number) => {
     lauf = requestAnimationFrame(bild); if (document.hidden) return; uhr.update(ms); const dt = Math.min(.05, uhr.getDelta()), t = ruhig ? 0 : uhr.getElapsed();
     keim.rotation.set(t * .4, t * .6, 0); keim.scale.setScalar(1 + Math.sin(t * 2) * .06); ringe[0].rotation.z = t * .12; ringe[1].rotation.z = -t * .08; kern.intensity = 60 + Math.sin(t * 2) * 12;
-    for (const p of P.values()) { p.bau += (p.d.bau - p.bau) * Math.min(1, dt * 2.5); p.g.position.lerp(p.ort, Math.min(1, dt * 3)); p.kugel.rotation.y = p.haus.rotation.y = t * .09; p.gitter.rotation.y = -t * .3; const f = p.bau; const n = p.kugel.geometry.getAttribute('position').count; p.kugel.geometry.setDrawRange(0, Math.floor(n * Math.min(1, f + .04) / 3) * 3); (p.gitter.material as T.LineBasicMaterial).opacity = f > .985 ? 0 : .55; p.gitter.visible = f <= .985; p.haus.children.forEach((h, i) => { h.visible = f > .98 && i < p.d.haeuser; }); }
+    for (const p of P.values()) { p.bau += (p.d.bau - p.bau) * Math.min(1, dt * 2.5); p.g.position.lerp(p.ort, Math.min(1, dt * 3)); p.kugel.rotation.y = p.haus.rotation.y = t * .09; p.gitter.rotation.y = -t * .3; p.g.getObjectByName('monde')!.rotation.y = t * .5; const f = p.bau; const n = p.kugel.geometry.getAttribute('position').count; p.kugel.geometry.setDrawRange(0, Math.floor(n * Math.min(1, f + .04) / 3) * 3); (p.gitter.material as T.LineBasicMaterial).opacity = f > .985 ? 0 : .55; p.gitter.visible = f <= .985; p.haus.children.forEach((h, i) => { h.visible = f > .98 && i < p.d.haeuser; }); }
     for (const a of A.values()) { const p = P.get(a.d.ziel); a.w += dt * (p ? .9 : a.v) * (ruhig ? 0 : 1); const rad = p ? 2.25 : 4.5 + (a.w0 % 3) * .35; q.copy(p ? p.ort : v.set(0, 0, 0)); v.set(q.x + Math.cos(a.w) * rad, q.y + Math.sin(a.w * 1.7) * .7 + (p ? .4 : 0), q.z + Math.sin(a.w) * rad); const alt = a.g.position.clone(); a.g.position.lerp(v, Math.min(1, dt * 2.2)); alt.sub(a.g.position); if (alt.lengthSq() > 1e-6) a.g.rotation.y = Math.atan2(-alt.x, -alt.z); const d = a.g.getObjectByName('duese'); if (d) d.scale.y = .7 + Math.random() * .6; }
     const ak = P.get(z.aktiv); strahl.visible = !!ak; if (ak) { const b = strahl.geometry.getAttribute('position') as T.BufferAttribute; for (let i = 0; i < 60; i++) { const k = (i / 60 + t * .35) % 1; v.copy(ak.ort).multiplyScalar(k); b.setXYZ(i, v.x + Math.sin(k * 14 + t * 3 + i) * .14, v.y + Math.sin(k * Math.PI) * 1.4, v.z + Math.cos(k * 14 + t * 3 + i) * .14); } b.needsUpdate = true; }
     if (ziel) { st.target.lerp(ziel, Math.min(1, dt * 3.4)); v.copy(kam.position).sub(st.target); const l = v.length(), neu = l + (abstand - l) * Math.min(1, dt * 3.4); kam.position.copy(st.target).add(v.multiplyScalar(neu / l)); if (st.target.distanceTo(ziel) < .12 && Math.abs(neu - abstand) < .25) { ziel = null; const f = nachflug; nachflug = undefined; f?.(); } }
@@ -69,5 +69,5 @@ export function starteWelt(ort: HTMLElement, waehle: (id: string) => void) {
     for (const p of P.values()) { v.copy(p.g.position); v.y -= 2; v.project(kam); const da = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; p.schild.style.visibility = da ? '' : 'hidden'; if (da) p.schild.style.transform = `translate(-50%,0) translate(${((v.x + 1) / 2 * b).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px)`; }
   };
   lauf = requestAnimationFrame(bild); fokus('');
-  return { setze, fokus, ende() { cancelAnimationFrame(lauf); ro.disconnect(); st.dispose(); frei(s); glanz.dispose(); r.dispose(); r.forceContextLoss(); ort.replaceChildren(); } };
+  return { setze, fokus, ende() { r.domElement.removeEventListener('webglcontextlost', weg3d); cancelAnimationFrame(lauf); ro.disconnect(); st.dispose(); frei(s); glanz.dispose(); r.dispose(); r.forceContextLoss(); ort.replaceChildren(); } };
 }

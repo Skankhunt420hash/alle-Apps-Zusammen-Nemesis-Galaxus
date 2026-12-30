@@ -16,18 +16,21 @@ export type Zukunft = { a: Linie; b: Linie; ueberraschung: string };
 export type Rat = { stimmen: { rolle: string; meinung: string; ja: boolean }[]; streit: string; urteil: 'go' | 'bedingt' | 'nogo'; bedingungen: string[] };
 export type Plan = { idee: number; begruendung: string; name: string; slogan: string; kern: string; bildschirme: string[]; funktionen: string[]; regeln: string[]; design: string; farben: { grund: string; text: string; akzent: string } };
 export type Bericht = { punkte: number; fehler: string[]; warnungen: string[]; geklickt: number; speichert: boolean; echt: boolean };
-export type Version = { nr: number; html: string; bericht: Bericht; notiz: string; am: number; von: string; modell: string };
+export type Version = { nr: number; html: string; bericht: Bericht; notiz: string; am: number; von: string; modell: string; kosten?: number; crash?: Crash };
+export type Szene = { id: string; name: string; ok: boolean; befunde: string[] };
+export type Crash = { am: number; szenen: Szene[] };
 export type Studio = { titel: string; unter: string; vorteile: { t: string; s: string }[]; ablauf: string[]; fragen: { f: string; a: string }[]; preis: string; posts: { kanal: string; text: string }[]; video: { bild: string; ton: string }[]; gesicht: { name: string; aussehen: string; stimme: string }; verkauf: string };
 
 export const SCHRITTE = ['idee', 'zukunft', 'rat', 'plan', 'bau', 'pruefung', 'studio', 'lernen'] as const;
 export type SchrittId = typeof SCHRITTE[number];
 export type Schritt = { stand: 'wartet' | 'laeuft' | 'fertig' | 'fehler'; agent?: string; modell?: string; kosten?: number; von?: number; bis?: number; notiz?: string };
-export type Firma = { id: string; name: string; auftrag: string; arena: boolean; am: number; beispiel?: boolean; farbe: string; schritte: Record<SchrittId, Schritt>; ideen?: Idee[]; zukunft?: Zukunft; rat?: Rat; plan?: Plan; versionen: Version[]; aktiv: number; rivale?: Version; studio?: Studio; gelernt?: string[] };
+export type Firma = { id: string; name: string; auftrag: string; arena: boolean; am: number; beispiel?: boolean; farbe: string; schritte: Record<SchrittId, Schritt>; ideen?: Idee[]; zukunft?: Zukunft; rat?: Rat; plan?: Plan; versionen: Version[]; aktiv: number; rivale?: Version; studio?: Studio; gelernt?: string[]; /** Firmen, aus denen diese verschmolzen wurde */ eltern?: string[]; /** Wie oft der Doctor sie nach einem Absturz selbst neu gestartet hat */ anlauf?: number };
 export type Erinnerung = { id: string; text: string; art: 'lektion' | 'fehler' | 'vorliebe'; staerke: number; am: number; aus: string };
 export type Skill = { id: string; name: string; zweck: string; code: string; test: string; ok: boolean; an: boolean; aus: string };
 export type Ki = { openrouter: string; groq: string; gemini: string; limit: number; nurGratis: boolean };
 export type Satz = { wer: 'ich' | 'er'; text: string };
-export type Daten = { v: 1; start: boolean; agenten: Agent[]; firmen: Firma[]; erinnerungen: Erinnerung[]; skills: Skill[]; ki: Ki; ausgabe: { tag: string; usd: number; gesamt: number }; siege: Record<string, number>; verbraucht: number; lizenz: string; chats: Record<string, Satz[]> };
+export type Eintrag = { id: string; am: number; art: 'geheilt' | 'befund' | 'absturz'; was: string; tat: string };
+export type Daten = { v: 1; start: boolean; agenten: Agent[]; firmen: Firma[]; erinnerungen: Erinnerung[]; skills: Skill[]; ki: Ki; ausgabe: { tag: string; usd: number; gesamt: number }; siege: Record<string, number>; verbraucht: number; lizenz: string; chats: Record<string, Satz[]>; akte: Eintrag[]; doctor: { auto: boolean } };
 
 export const neueId = () => crypto.randomUUID().slice(0, 8);
 export const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

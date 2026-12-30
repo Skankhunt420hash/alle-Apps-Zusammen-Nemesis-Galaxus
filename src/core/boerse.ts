@@ -30,7 +30,7 @@ export function teste(k: Kerze[], gebuehr = .001): { laeufe: Lauf[]; halten: num
 }
 export const MAERKTE = { BTC: 'BTCUSDT', ETH: 'ETHUSDT', SOL: 'SOLUSDT' } as const;
 export async function kurse(m: keyof typeof MAERKTE, hole: typeof fetch = (...x) => fetch(...x)): Promise<Kerze[]> {
-  const r = await hole(`https://data-api.binance.vision/api/v3/klines?symbol=${MAERKTE[m]}&interval=4h&limit=1000`); if (!r.ok) throw new Error('Kurse nicht erreichbar');
+  const r = await hole(`https://data-api.binance.vision/api/v3/klines?symbol=${MAERKTE[m]}&interval=4h&limit=1000`, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error('Kurse nicht erreichbar');
   return ((await r.json()) as any[]).map(x => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5] })).filter(x => x.c > 0);
 }
 /** Erzeugte Testkurse für die Vorschau ohne Netz. Kein echter Markt. */

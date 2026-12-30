@@ -14,6 +14,23 @@ Ein Satz rein, dann arbeitet das Team:
 
 Am Ende steht ein ZIP mit App, Website und Launch-Kit. Agenten lassen sich züchten, klonen, unterrichten, exportieren und laden.
 
+## Doctor
+
+Unter Mehr, Doctor. Er prüft Daten, Speicher, Team, KI-Verbindung, 3D-Welt und Offline-Kopie und startet jede gebaute App wirklich. «Geheilt» steht nur da, wenn die zweite Prüfung bestanden ist.
+
+- **Daten:** Beschädigte Einträge werden geflickt, das Original bleibt liegen. Drei Schattenkopien (Stunde, Tag, Woche) laufen mit. Kann die App ihre Daten nicht lesen, schreibt sie nichts mehr.
+- **Missionen:** Nach Netzloch oder Tempolimit geht es nach einer Pause am offenen Schritt weiter, auch nach einem Absturz (abschaltbar).
+- **Apps:** Erste Hilfe ohne KI, sonst zurück auf eine gesunde Version. Reparaturen mit KI nur auf Knopfdruck.
+- **Abstürze** betreffen nur die eine Seite und stehen in der Krankenakte.
+
+## Werkzeuge
+
+- **Mutagen-Tank** (Firmen): zwei oder drei Apps verschmelzen, mit ihrem Bauplan und Code.
+- **Härtetest** (Firma, Werkstatt): sieben Szenen wie kaputter Spielstand, voller Speicher, Unsinn in Feldern.
+- **Nachtschicht** (Werkstatt, Pro): das Team verbessert eine App allein. Eingebaut wird nur, was mindestens so gut besteht wie vorher.
+- **Zauberstab** (Firma, App): etwas in der App antippen und sagen, was damit passieren soll.
+- **Skalpell:** Umbauten schreiben nur die geänderten Stellen statt der ganzen Datei.
+
 ## Was aus welchem Projekt stammt
 
 | Projekt | Teil |
@@ -52,6 +69,7 @@ Es gibt keinen eigenen Server. Die App spricht direkt mit OpenRouter, Groq oder 
 ## Grenzen
 
 - Die Prüfung läuft im Gerät. Wer den Code umbaut, kann sie umgehen.
+- Prüfstand und Härtetest warten, solange die App im Hintergrund ist.
 - Der Prüfstand findet Abstürze und tote Knöpfe, aber keine inhaltlichen Fehler. Vor einem Verkauf selbst testen.
 - Gebaut werden Apps in einer HTML-Datei ohne eigenen Server.
 - Zeitlinien und Rat sind gespielte Einschätzungen, keine Vorhersagen.

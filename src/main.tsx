@@ -3,8 +3,12 @@ import '@fontsource-variable/unbounded/index.css';
 import './stil.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { nativ } from './plattform';
-import { lade, VORSCHAU } from './speicher';
-void lade().then(() => createRoot(document.getElementById('root')!).render(<App />));
-if (!VORSCHAU && !nativ && import.meta.env.PROD && 'serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(async r => r.active?.postMessage(await (await fetch('./dateien.json')).json())).catch(() => {});
+import { blackbox, meldeOffline, morgenrunde } from './doctor';
+import { nativ, zuruecktaste } from './plattform';
+import { jetzt, starteSpeicher, VORSCHAU } from './speicher';
+import { Fang } from './ui/doctor';
+import { schliesse, toast } from './ui/teile';
+blackbox();
+void starteSpeicher().then(() => { createRoot(document.getElementById('root')!).render(<Fang ganz><App /></Fang>); setTimeout(() => { if (jetzt().start) void morgenrunde(toast); }, 1500); });
+void zuruecktaste(schliesse);
+if (!VORSCHAU && !nativ && import.meta.env.PROD && 'serviceWorker' in navigator) meldeOffline().catch(() => {});

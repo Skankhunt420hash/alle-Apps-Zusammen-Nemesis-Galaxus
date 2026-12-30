@@ -14,3 +14,5 @@ export async function teilen(blob: Blob, name: string): Promise<boolean> {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
 }
 export async function kopiere(t: string) { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } }
+/** Android: Zurück schliesst zuerst Fenster, geht dann eine Seite zurück und legt die App am Schluss in den Hintergrund. */
+export async function zuruecktaste(schliesse: () => boolean) { if (!nativ) return; const { App } = await import('@capacitor/app'); await App.addListener('backButton', ({ canGoBack }) => { if (schliesse()) return; if (canGoBack) history.back(); else void App.minimizeApp(); }); }

@@ -3,6 +3,8 @@ import { ArrowLeft, Copy, X } from 'lucide-react';
 import type { Agent } from '../core/typen';
 import { kopiere } from '../plattform';
 export const gehe = (s: string) => { location.hash = s; };
+/** Schliesst ein offenes Fenster. Für die Zurück-Taste auf Android. */
+export const schliesse = () => { if (!document.querySelector('.dl,.vollbild')) return false; dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true; };
 export const useOrt = () => { const h = useSyncExternalStore(f => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, () => location.hash.slice(1)) || 'galaxie'; const i = h.indexOf('-'); return i < 0 ? { seite: h, id: '' } : { seite: h.slice(0, i), id: h.slice(i + 1) }; };
 let zeige: (t: string) => void = () => {}, frag: (x: Frage | null) => void = () => {}; type Frage = { t: string; ja: string; ok: (v: boolean) => void };
 export const toast = (t: string) => zeige(t); export const frage = (t: string, ja = 'Ja') => new Promise<boolean>(ok => frag({ t, ja, ok }));
