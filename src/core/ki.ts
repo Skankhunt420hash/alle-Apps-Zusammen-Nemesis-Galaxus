@@ -6,7 +6,7 @@ import { heute, type Ki } from './typen';
 export type Art = 'idee' | 'denken' | 'code' | 'reparatur' | 'text' | 'chat';
 export type Nachricht = { role: 'user' | 'assistant'; content: string };
 export type Anfrage = { art: Art; system: string; verlauf: Nachricht[]; temperatur?: number; max?: number; meide?: string[]; onText?: (t: string) => void; signal?: AbortSignal };
-export type Antwort = { text: string; modell: string; kosten: number; abgeschnitten: boolean };
+export type Antwort = { text: string; modell: string; kosten: number; abgeschnitten: boolean; /** Freiwillig am Zeilenende aufgehört, nicht mitten im Wort */ teil?: boolean };
 export type Quelle = (a: Anfrage) => Promise<Antwort>;
 export class KiFehler extends Error { /** nach: in so vielen Millisekunden lohnt sich der nächste Versuch */ constructor(m: string, public ende = false, public nach = 0) { super(m); } }
 
@@ -99,20 +99,35 @@ export function direkt(holeKi: () => { ki: Ki; siege: Record<string, number>; he
     },
   });
 }
-/** In der Claude-Vorschau antwortet Claude selbst, ganz ohne Schlüssel. */
-export function claude(sample: any): Quelle {
+const TEILE = '\n\nLIEFERUNG IN TEILEN: Schreib pro Antwort höchstens etwa 130 Zeilen und hör am Ende einer vollständigen Zeile auf. Danach bekommst du «weiter» und schreibst mit der nächsten Zeile fort. Fang sofort mit dem Code an. Halte die App kompakt, höchstens etwa 450 Zeilen. Die letzte Antwort endet mit </html>.';
+const STILLE = 33e4;
+/** In der Claude-Vorschau antwortet Claude selbst, ganz ohne Schlüssel. Jede Antwort ist dort auf etwa fünf Minuten begrenzt,
+ *  und manche Geräte zeigen den Text erst am Schluss. Darum entstehen ganze Apps in kurzen Teilen. */
+export function claude(sample: any, stille = STILLE): Quelle {
   return async a => {
-    const v = a.verlauf.map((m, i) => i ? m : { ...m, content: a.system + '\n\n---\n\n' + m.content });
-    try { const r = await sample(v, { signal: a.signal, modelTier: 'default', cache: false, onText: ({ text }: { text: string }) => a.onText?.(text) }); return { text: r.text, modell: 'Claude (Vorschau)', kosten: 0, abgeschnitten: !!r.truncated }; }
-    catch (e: any) { if (a.signal?.aborted) throw new KiFehler('Gestoppt.', true); throw new KiFehler(e?.code === 'rate_limited' ? 'Claude braucht eine Pause. Versuch es gleich nochmal.' : e?.code === 'not_granted' ? 'Du hast der Vorschau die KI nicht erlaubt.' : 'KI-Fehler: ' + (e?.message ?? e?.code ?? 'unbekannt'), e?.code !== 'rate_limited'); }
+    const ganz = (a.art === 'code' || a.art === 'reparatur') && (a.max ?? 0) >= 16000;
+    const v = a.verlauf.map((m, i) => i ? m : { ...m, content: a.system + '\n\n---\n\n' + m.content + (ganz ? TEILE : '') });
+    const frage = async (stufe: string) => {
+      const c = new AbortController(), weg = () => c.abort(); a.signal?.addEventListener('abort', weg); let teil = '', leben = Date.now(), still: () => void = () => {};
+      // Wird das Handy weggelegt, reisst die Verbindung manchmal ohne Meldung ab. Dann nicht ewig warten.
+      const tot = new Promise<never>((_, nein) => { still = () => { c.abort(); nein({ code: 'upstream_error', message: 'keine Antwort' }); }; }), wache = setInterval(() => { if (Date.now() - leben > stille) still(); }, Math.min(5000, stille / 2));
+      try { const r = await Promise.race([sample(v, { signal: c.signal, modelTier: stufe, ...(a.art === 'code' || a.art === 'reparatur' ? { effort: 'low' } : {}), cache: false, onText: ({ text }: { text: string }) => { teil = text; leben = Date.now(); a.onText?.(text); } }), tot]) as any; return { text: String(r.text), modell: 'Claude (Vorschau)', kosten: 0, abgeschnitten: !!r.truncated || ganz && !/<\/html>/i.test(r.text), teil: !r.truncated }; }
+      catch (e: any) { const t = e?.code === 'refused' ? '' : e?.text || teil; if (ganz && !a.signal?.aborted && t.length > 400) return { text: t, modell: 'Claude (Vorschau)', kosten: 0, abgeschnitten: true }; throw e; }
+      finally { clearInterval(wache); a.signal?.removeEventListener('abort', weg); }
+    };
+    const leer = (e: any) => !a.signal?.aborted && ['upstream_error', 'empty_completion'].includes(e?.code);
+    try { try { return await frage('default'); } catch (e) { if (!ganz || !leer(e)) throw e; return await frage('quick'); } }
+    catch (e: any) { if (a.signal?.aborted) throw new KiFehler('Gestoppt.', true); throw new KiFehler(e?.reason === 'usage_limit' ? 'Dein Claude-Kontingent ist gerade aufgebraucht. Drück später auf «Weitermachen».' : e?.code === 'rate_limited' ? 'Claude braucht eine Pause.' : e?.code === 'not_granted' ? 'Du hast der Vorschau die KI nicht erlaubt.' : leer(e) ? 'Claude hat nicht geantwortet.' : 'KI-Fehler: ' + (e?.message ?? e?.code ?? 'unbekannt'), e?.reason === 'usage_limit' || !(e?.code === 'rate_limited' || leer(e)), e?.code === 'rate_limited' ? 3e4 : 0); }
   };
 }
-/** Schreibt lange Antworten weiter, wenn das Modell mitten im Code abbricht. */
+/** Schreibt lange Antworten weiter, bis sie fertig sind. Fällt ein Teil aus, bleibt alles Bisherige und nur dieser Teil kommt nochmal. */
 export async function lang(q: Quelle, a: Anfrage, fertig: (t: string) => boolean): Promise<Antwort> {
-  let r = await q(a), t = r.text, k = r.kosten;
-  for (let i = 0; i < 3 && !fertig(t) && (r.abgeschnitten || t.length > 3000); i++) {
-    const vor = t; r = await q({ ...a, verlauf: [...a.verlauf, { role: 'assistant', content: vor }, { role: 'user', content: 'Du wurdest abgeschnitten. Schreib exakt ab dem letzten Zeichen weiter. Keine Wiederholung, keine Erklärung, kein Codeblock-Zeichen.' }], onText: x => a.onText?.(vor + x) });
-    t = naht(vor, r.text.replace(/^```\w*\n?/, '')); k += r.kosten;
+  let r = await q(a), t = r.text, k = r.kosten, pannen = 0;
+  for (let i = 0; i < 9 && !fertig(t) && (r.abgeschnitten || t.length > 3000); i++) {
+    const vor = t.replace(/\n?```\s*$/, ''), ganzeZeile = !!r.teil; a.onText?.(vor);
+    try { r = await q({ ...a, verlauf: [...a.verlauf, { role: 'assistant', content: vor }, { role: 'user', content: ganzeZeile ? 'weiter: Schreib mit der nächsten Zeile fort. Keine Wiederholung, keine Erklärung, kein Codeblock-Zeichen.' : 'Du wurdest abgeschnitten. Schreib exakt ab dem letzten Zeichen weiter. Keine Wiederholung, keine Erklärung, kein Codeblock-Zeichen.' }], onText: x => a.onText?.(vor + (ganzeZeile ? '\n' : '') + x) }); }
+    catch (e: any) { if (e?.ende || ++pannen > 2) throw e; continue; }
+    const neu = r.text.replace(/^\s*```\w*\n?/, ''); t = naht(vor, neu); if (ganzeZeile && t === vor + neu) t = vor + '\n' + neu; k += r.kosten;
   }
   return { ...r, text: t, kosten: k };
 }

@@ -10,8 +10,8 @@ import { heute, leereSchritte, neueId, type Firma, type SchrittId } from './core
 import { aendere, aendereFirma, akte, beiAbgabe, istPro, jetzt, VORSCHAU } from './speicher';
 
 export type Art = 'mission' | 'umbau' | 'doctor' | 'nacht';
-type Lage = { firma: string; schritt: SchrittId | ''; text: string; auto: number; art: Art; warten: string; nacht: Runde[] };
-let lage: Lage = { firma: '', schritt: '', text: '', auto: 0, art: 'mission', warten: '', nacht: [] }, stop: AbortController | null = null, bild = 0; const h = new Set<() => void>();
+type Lage = { firma: string; schritt: SchrittId | ''; text: string; auto: number; art: Art; warten: string; zeilen: number; nacht: Runde[] };
+let lage: Lage = { firma: '', schritt: '', text: '', auto: 0, art: 'mission', warten: '', zeilen: 0, nacht: [] }, stop: AbortController | null = null, bild = 0; const h = new Set<() => void>();
 const setz = (x: Partial<Lage>, sofort = true) => { lage = { ...lage, ...x }; if (sofort) h.forEach(f => f()); else if (!bild) bild = requestAnimationFrame(() => { bild = 0; h.forEach(f => f()); }); };
 export const useLage = () => useSyncExternalStore(f => { h.add(f); return () => { h.delete(f); }; }, () => lage);
 export const arbeitetAn = (id: string) => lage.firma === id;
@@ -30,7 +30,7 @@ const wecke = async (an: boolean) => { try { if (an) wache = await (navigator as
 document.addEventListener('visibilitychange', () => { if (!document.hidden && lage.firma) void wecke(true); });
 
 const umfeld = (q: Quelle): Umfeld => ({
-  daten: jetzt, firma: aendereFirma, quelle: q, live: (_, s, t) => setz({ schritt: t ? s : lage.schritt, text: t.slice(-1400) }, false),
+  daten: jetzt, firma: aendereFirma, quelle: q, live: (_, s, t) => setz({ schritt: t ? s : lage.schritt, text: t.slice(-1400), ...(s === 'bau' ? { zeilen: t ? t.split('\n').length : 0 } : {}) }, false),
   gelernt: (id, l, skill) => { const f = jetzt().firmen.find(x => x.id === id); if (f?.beispiel) return; aendere(d => ({ ...d, erinnerungen: merke(d.erinnerungen, l.map(t => ({ text: t, art: 'lektion' as const, aus: f?.name ?? '' }))), skills: skill && !d.skills.some(k => k.name === skill.name) ? [...d.skills, skill].slice(-40) : d.skills })); },
   erfahrung: (ids, ep) => aendere(d => ({ ...d, agenten: d.agenten.map(a => ids.includes(a.id) ? { ...a, ep: a.ep + ep, missionen: a.missionen + 1 } : a) })), sieg: m => aendere(d => ({ ...d, siege: { ...d.siege, [m]: Math.min(5, (d.siege[m] ?? 0) + 1) } })),
 });
@@ -46,7 +46,7 @@ export function gruende(auftrag: string, x: { arena?: boolean; beispiel?: boolea
 export const loesche = (id: string) => aendere(d => { const f = d.firmen.find(x => x.id === id); return { ...d, firmen: d.firmen.filter(x => x.id !== id), verbraucht: Math.max(0, d.verbraucht - (f && !f.beispiel && !f.versionen.length ? 1 : 0)) }; });
 
 async function los<T>(id: string, art: Art, tu: (s: AbortSignal) => Promise<T>): Promise<T> {
-  frei(); stop = new AbortController(); setz({ firma: id, schritt: '', text: '', art, warten: '', nacht: [] }); void wecke(true);
+  frei(); stop = new AbortController(); setz({ firma: id, schritt: '', text: '', art, warten: '', zeilen: 0, nacht: [] }); void wecke(true);
   try { return await tu(stop.signal); } finally { stop = null; setz({ firma: '', schritt: '', text: '', art: 'mission', warten: '' }); void wecke(false); }
 }
 const pause = (ms: number, s: AbortSignal, frueher?: string) => new Promise<void>((ok, nein) => {

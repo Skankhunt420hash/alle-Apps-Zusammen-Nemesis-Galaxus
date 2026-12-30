@@ -1,4 +1,4 @@
-export const APP = { name: 'NEMESIS EMPIRE', version: '1.1.0' };
+export const APP = { name: 'NEMESIS EMPIRE', version: '1.1.1' };
 // Vorschlagspreise. Vor dem Verkauf anpassen.
 export const PREIS_MONAT = 49, PREIS_JAHR = 490;
 export const KONTAKT_WHATSAPP: string = import.meta.env.VITE_KONTAKT_WHATSAPP ?? '';

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { exportiere, importiere, STAMM } from '../src/core/dna';
 import { notiere, repariere } from '../src/core/doctor';
 import { ersteHilfe } from '../src/core/hilfe';
-import { direkt, json, type Quelle } from '../src/core/ki';
+import { claude, direkt, json, lang, type Quelle } from '../src/core/ki';
 import { entwickle, fliege, haengeAn, nachtschicht, operiere, type Umfeld } from '../src/core/mission';
 import { besser, lies, verpacke } from '../src/core/pruefstand';
 import { probe } from '../src/core/probe';
@@ -49,6 +49,14 @@ describe('Doctor: KI', () => {
   it('holt die Modell-Liste bei gleichzeitigen Anfragen nur einmal', async () => { let n = 0; const q = direkt(() => ({ ki, siege: {}, heute: 0 }), () => {}, (async (u: string, o: any) => { if (u.endsWith('/models')) { n++; await new Promise(r => setTimeout(r, 5)); return Response.json({ data: ms }); } expect(JSON.parse(o.body).max_tokens).toBe(8000); return new Response('data: {"choices":[{"delta":{"content":"ok"}}]}\n\n'); }) as any); await Promise.all([q(a), q(a), q(a)]); expect(n).toBe(1); });
   it('bucht Kosten auch, wenn die Antwort mittendrin abreisst', async () => { const k: number[] = []; const q = direkt(() => ({ ki, siege: {}, heute: 0 }), x => k.push(x), (async (u: string) => { if (u.endsWith('/models')) return Response.json({ data: ms }); let i = 0; return new Response(new ReadableStream({ pull(c) { if (i++) c.error(new Error('weg')); else c.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"halb"}}]}\n\n')); } })); }) as any); await expect(q(a)).rejects.toThrow('Kein Modell'); expect(k).toHaveLength(1); expect(k[0]).toBeGreaterThan(.0009); });
   it('erkennt einen falschen Schlüssel, obwohl die Modell-Liste offen ist', async () => { const q = direkt(() => ({ ki, siege: {}, heute: 0 }), () => {}, (async (u: string) => u.endsWith('/key') ? new Response('', { status: 401 }) : Response.json({ data: ms })) as any); expect(await q.untersuche()).toMatchObject({ zustand: { openrouter: 'abgelehnt', groq: 'leer' }, code: 0 }); });
+});
+describe('Bau in der Vorschau', () => {
+  const a = { art: 'code' as const, system: 's', verlauf: [{ role: 'user' as const, content: 'x' }], max: 16000 }, fertig = (t: string) => t.includes('</html>');
+  const app = '<!DOCTYPE html>\n<html>\n<script>\nlet a = 1\nlet b = 2\n</script>\n</html>'.split('\n');
+  it('setzt Teile zeilengenau zusammen, auch wenn ein Teil ausfällt', async () => { let n = 0, i = 0; const q = claude(async (v: any[]) => { if (++n === 2) throw { code: 'upstream_error' }; if (n === 3) throw { code: 'empty_completion' }; expect(v[0].content).toContain('LIEFERUNG IN TEILEN'); const t = app.slice(i, i + 3).join('\n'); i += 3; return { text: '```html\n' + t + '\n```', truncated: false }; }); const r = await lang(q, a, fertig); expect(r.text).toContain(app.join('\n')); });
+  it('rettet angefangenen Code, wenn die Zeit abläuft', async () => { let n = 0; const halb = '<!DOCTYPE html><html>' + 'x'.repeat(500) + 'func'; const r = await lang(claude(async () => { if (!n++) throw { code: 'upstream_error', text: halb }; return { text: 'tion(){}</html>', truncated: false }; }), a, fertig); expect(r.text).toBe(halb + 'tion(){}</html>'); });
+  it('wartet nicht ewig auf eine tote Verbindung', async () => { const stufen: string[] = []; await expect(claude((_: any, o: any) => { stufen.push(o.modelTier); return new Promise(() => {}); }, 30)(a)).rejects.toMatchObject({ ende: false, message: 'Claude hat nicht geantwortet.' }); expect(stufen).toEqual(['default', 'quick']); });
+  it('unterscheidet Pause und aufgebrauchtes Kontingent', async () => { await expect(claude(async () => { throw { code: 'rate_limited' }; })(a)).rejects.toMatchObject({ ende: false }); await expect(claude(async () => { throw { code: 'rate_limited', reason: 'usage_limit' }; })(a)).rejects.toMatchObject({ ende: true }); });
 });
 describe('Werkzeuge', () => {
   const fertig = (html = LANG('alt'), x: Partial<Firma> = {}) => firma({ versionen: [ver(1, html)], aktiv: 1, ...x });
